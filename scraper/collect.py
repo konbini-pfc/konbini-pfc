@@ -31,6 +31,9 @@ SEVEN_CATS = {  # 公式のカテゴリページ → アプリ内分類。存在
     "onigiri": "carb", "bento": "carb", "sandwich": "carb", "bread": "carb", "men": "carb",
     "pasta": "carb", "sushi": "carb", "salad": "side", "dailydish": "side", "soup": "side",
     "hotsnack": "snack", "oden": "side", "chukaman": "snack", "sweets": "sweets",
+    # セブンプレミアム（サラダチキン・ゆで卵・ヨーグルトなど）
+    "7premium/daily_dish": "pro", "7premium/dairy": "drink", "7premium/bread": "carb",
+    "7premium/sweets_ice_cream": "sweets", "7premium/fresh": "side",
 }
 LAWSON = "https://www.lawson.co.jp"
 LAWSON_CATS = {
@@ -38,6 +41,10 @@ LAWSON_CATS = {
     "pasta": "carb", "noodle": "carb", "sushi": "carb", "salad": "side", "select/osozai": "side",
     "soup": "side", "fry": "snack", "chukaman": "snack", "oden": "side", "dessert": "sweets",
     "chilled/index.html": "drink",
+    # ローソンオリジナル（サラダチキン・たまご・乳製品・納豆など）
+    "select/salad/index.html": "pro", "select/egg/index.html": "pro", "select/meat/index.html": "pro",
+    "select/paste/index.html": "pro", "select/dairy/index.html": "drink", "select/liquid/index.html": "side",
+    "select/cutvegetable/index.html": "side", "select/jam/index.html": "snack",
 }
 FAMIMA = "https://www.family.co.jp"
 # 栄養成分の一覧ページ。番号は公式の並び。存在しない番号は自動でスキップ

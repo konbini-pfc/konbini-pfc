@@ -52,6 +52,9 @@ def test_lawson_item():
     it = P.parse_lawson_item(LAWSON_ITEM)
     assert (it["name"], it["kcal"], it["p"], it["f"], it["c"], it["salt"], it["price"]) == \
         ("塩にぎり", 173, 2.9, 0.9, 38.7, 0.7, 149)
+    assert it["per"] is None
+    per100 = LAWSON_ITEM.replace("【1包装当たり】", "【100g当たり】")
+    assert P.parse_lawson_item(per100)["per"] == "100g当たり"
     assert P.lawson_item_links(LAWSON_ITEM) == ["/recommend/original/detail/1534458_1996.html"]
 
 

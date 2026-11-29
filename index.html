@@ -101,6 +101,25 @@ summary{cursor:pointer;font-weight:500;font-size:14px;min-height:42px;display:fl
 .alts{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-top:14px}
 .alts .badge{width:58px;height:58px}.alts .badge b{font-size:20px}.alts h3{font-size:16px}
 .empty{text-align:center;padding:30px 10px;color:var(--sub)}
+.pinbox{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.pinbox input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
+#pinres{display:grid;margin-top:6px}
+.pr-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.pr-row b{display:block;font-weight:500;font-size:14px;overflow-wrap:anywhere}.pr-row small{color:var(--sub);font-size:12px}
+.pr-row em{font-style:normal;font-size:12px;color:var(--sub);white-space:nowrap}
+.none{font-size:13px;color:var(--sub);margin:8px 2px}
+#pins{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pinchip{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:var(--bg);border-radius:99px;padding:0 4px 0 12px;font-size:13px;min-height:34px}
+.pinchip button{border:0;background:transparent;color:inherit;font-size:16px;width:30px;height:30px;cursor:pointer;border-radius:50%}
+.remain{font-size:13px;color:var(--sub);margin:10px 0 0;line-height:1.7}.remain b{font-weight:700;margin-right:6px}
+.ia{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lk{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--ink);font-size:12px;text-decoration:none;cursor:pointer;white-space:nowrap;font-family:inherit}
+.lk:hover{border-color:var(--ink)}
+.items li.pinned .nm{font-weight:700}
+.mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink);margin:0 8px 0 0}
+.items.small li{padding:9px 0}.items.small .nm{font-size:14px}
+td .lk{min-height:28px;padding:0 10px}
+td a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--line)}
 .ad-slot{display:none}
 .list input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);margin:6px 0 10px}
 .list{border-top:1px solid var(--line)}
@@ -130,6 +149,9 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 </div>
 <div id="sliders"></div>
 <div class="chips" id="presets"></div>
+<div class="pinbox"><h2>先に決めた商品</h2>
+<input type="search" id="pinq" placeholder="食べたい商品をさがす（例：サラダチキン）" aria-label="先に決める商品をさがす" autocomplete="off">
+<div id="pinres"></div><div id="pins"></div><p class="remain" id="remain"></p></div>
 <div class="opts">
 <div class="opt"><span>品数</span><div class="seg" id="maxN"></div></div>
 <div class="opt"><span>優先</span><div class="seg" id="mode"></div></div>
@@ -171,7 +193,7 @@ const $=id=>document.getElementById(id);
 const kc=(p,f,c)=>Math.round(p*4+f*9+c*4);
 const f1=v=>(Math.round(v*10)/10).toString();
 let DATA=null;
-let st={store:'seven',P:40,F:10,C:80,maxN:3,mode:'pfc',budget:0,salt:0,noOver:true,noDup:false,ex:[]};
+let st={store:'seven',P:40,F:10,C:80,maxN:3,mode:'pfc',budget:0,salt:0,noOver:true,noDup:false,ex:[],pin:{}};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pfcm2')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pfcm2',JSON.stringify(st))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
@@ -229,6 +251,13 @@ $('q').addEventListener('input',renderList);
 
 /* ---------- 検索 ---------- */
 function items(){return(DATA?.stores?.[st.store]||[]).filter(x=>x&&isFinite(x.p)&&isFinite(x.f)&&isFinite(x.c)).map(x=>({...x,kcal:+x.kcal||kc(x.p,x.f,x.c),salt:x.salt==null?null:+x.salt,price:x.price==null?null:+x.price}))}
+const safeUrl=u=>typeof u==='string'&&/^https:\/\//.test(u)?u:null;
+/* 先に決めた商品（チェーンごとに名前で保存） */
+function pinNames(){return(st.pin&&st.pin[st.store])||[]}
+function pinned(){const L=items();return pinNames().map(n=>L.find(x=>x.name===n)).filter(Boolean)}
+function setPins(arr){st.pin={...(st.pin||{}),[st.store]:arr};run()}
+function addPin(name){const a=pinNames();if(a.length>=4){toast('決めておける商品は4つまでです');return}setPins([...a,name]);toast('「'+name+'」に決めました')}
+function base(){const b={p:0,f:0,c:0,k:0,yen:0,salt:0,items:pinned()};for(const x of b.items){b.p+=x.p;b.f+=x.f;b.c+=x.c;b.k+=x.kcal;b.yen+=x.price||0;b.salt+=x.salt||0}return b}
 function pfcErr(p,f,c,T){let s=0;for(const[d,w]of[[p-T.P,4],[f-T.F,9],[c-T.C,4]]){let e=d*w;if(d>0&&st.noOver)e*=1.8;s+=e*e}return Math.sqrt(s)}
 function cost(p,f,c,k,yen,n,T,tk){
   let e=pfcErr(p,f,c,T);
@@ -237,19 +266,21 @@ function cost(p,f,c,k,yen,n,T,tk){
   return e+n*6;
 }
 function search(){
-  const T={P:st.P,F:st.F,C:st.C},tk=kc(T.P,T.F,T.C);
-  if(!tk)return{T,tk,res:[]};
-  let L=items().filter(x=>!st.ex.includes(x.cat));
-  L=L.filter(x=>x.kcal<=tk*1.3+60&&(!st.budget||x.price==null||x.price<=st.budget)&&(!st.salt||x.salt==null||x.salt<=st.salt));
-  if(st.noOver)L=L.filter(x=>x.p<=T.P*1.2+3&&x.f<=T.F*1.2+3&&x.c<=T.C*1.2+6);
-  // 商品が多いときは見込みのある候補に絞ってから組み合わせを探す
+  const T={P:st.P,F:st.F,C:st.C},tk=kc(T.P,T.F,T.C),B=base();
+  const R={P:Math.max(0,T.P-B.p),F:Math.max(0,T.F-B.f),C:Math.max(0,T.C-B.c)},rk=kc(R.P,R.F,R.C);
+  if(!tk)return{T,tk,B,R,rk,res:[]};
+  const pinIds=new Set(B.items.map(x=>x.id));
+  let L=items().filter(x=>!st.ex.includes(x.cat)&&!pinIds.has(x.id));
+  L=L.filter(x=>x.kcal<=rk*1.3+60&&(!st.budget||x.price==null||B.yen+x.price<=st.budget)&&(!st.salt||x.salt==null||B.salt+x.salt<=st.salt));
+  if(st.noOver)L=L.filter(x=>x.p<=R.P*1.2+3&&x.f<=R.F*1.2+3&&x.c<=R.C*1.2+6);
+  // 商品が多いときは、残りのPFCに見込みのある候補に絞ってから組み合わせを探す
   const cap=st.maxN>=4?45:st.maxN===3?75:200;
   if(L.length>cap){
     const pick=new Set(),take=(arr,n)=>{for(const x of arr.slice(0,n))pick.add(x)};
     const by=fn=>[...L].sort((a,b)=>fn(a)-fn(b));
-    take(by(x=>cost(x.p,x.f,x.c,x.kcal,x.price||0,1,T,tk)),Math.round(cap*.4));
+    take(by(x=>cost(x.p,x.f,x.c,x.kcal,x.price||0,1,R,rk)),Math.round(cap*.4));
     take(by(x=>-(x.p*4)/(x.kcal||1)),Math.round(cap*.25));
-    take(by(x=>-(x.c*4)/(x.kcal||1)+Math.abs(x.c-T.C/2)/50),Math.round(cap*.2));
+    take(by(x=>-(x.c*4)/(x.kcal||1)+Math.abs(x.c-R.C/2)/50),Math.round(cap*.2));
     take(by(x=>x.kcal),Math.round(cap*.15));
     L=[...pick].slice(0,cap);
   }
@@ -265,37 +296,61 @@ function search(){
       let cnt=0;for(const j of pk)if(j===i)cnt++;if(cnt>=maxCopies)continue;
       pk.push(i);rec(i,p+x.p,f+x.f,c+x.c,k+x.kcal,y,s);pk.pop()}
   }
-  rec(0,0,0,0,0,0,0);
-  return{T,tk,res:top.map(r=>{const its=group(r.ids.map(i=>L[i]));return{...r,items:its,unknownPrice:its.some(x=>x.price==null),unknownSalt:its.some(x=>x.salt==null),match:Math.max(0,Math.round(100-pfcErr(r.p,r.f,r.c,T)/tk*100))}})};
+  // 決めた商品の分を最初から足した状態で探す
+  rec(0,B.p,B.f,B.c,B.k,B.yen,B.salt);
+  const pinItems=group(B.items).map(x=>({...x,pin:true}));
+  return{T,tk,B,R,rk,res:top.map(r=>{const its=[...pinItems,...group(r.ids.map(i=>L[i]))];return{...r,items:its,unknownPrice:its.some(x=>x.price==null),unknownSalt:its.some(x=>x.salt==null),match:Math.max(0,Math.round(100-pfcErr(r.p,r.f,r.c,T)/tk*100))}})};
 }
 function group(arr){const m=new Map();for(const x of arr){const g=m.get(x.id);g?g.n++:m.set(x.id,{...x,n:1})}return[...m.values()]}
 
 /* ---------- 表示 ---------- */
 function meter(m,val,tgt){const max=Math.max(tgt*1.4,val,1),d=val-tgt;
   return `<div class="m"><b style="color:${m.col}">${m.k}</b><div class="bar"><i style="width:${Math.min(100,val/max*100)}%;background:${m.col}"></i><u style="left:${tgt/max*100}%"></u></div><span class="n">${f1(val)}/${f1(tgt)}g<span class="d ${d>0.5?'over':''}">${d>=0?'+':''}${f1(d)}</span></span></div>`}
+function itemRow(x){const u=safeUrl(x.url);
+  return `<li class="${x.pin?'pinned':''}"><span class="nm">${x.pin?'<span class="mini on">決定</span>':''}${esc(x.name)}${x.n>1?`<span class="x">×${x.n}</span>`:''}${x.p*4/(x.kcal||1)>=.35&&x.p>=10?'<span class="mini">高たんぱく</span>':''}</span>
+   <span class="pr">${x.price!=null?x.price*x.n+'円':'価格不明'}</span>
+   <span class="v"><span>P ${f1(x.p*x.n)}</span><span>F ${f1(x.f*x.n)}</span><span>C ${f1(x.c*x.n)}</span><span>${Math.round(x.kcal*x.n)}kcal</span>${x.salt!=null?`<span>塩分 ${f1(x.salt*x.n)}g</span>`:''}${x.per?`<span>※${esc(x.per)}の値</span>`:''}</span>
+   <span class="ia">${u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">公式ページで見る ↗</a>`:''}${x.pin?`<button class="lk" type="button" data-unpin="${esc(x.name)}">決定を外す</button>`:`<button class="lk" type="button" data-addpin="${esc(x.name)}">これに決める</button>`}</span></li>`}
 function card(r,T,tk,rank){
   const n=r.items.reduce((a,x)=>a+x.n,0);
   return `<article class="card basket"><div class="hd"><div><small>${rank===1?'いちばん近い組み合わせ':'候補 '+rank}・${n}品</small>
   <h3>${r.items.map(x=>esc(x.name)+(x.n>1?' ×'+x.n:'')).join(' ＋ ')}</h3></div>
   <div class="badge"><b>${r.match}</b><span>% 一致</span></div></div>
-  ${rank===1?`<ul class="items">${r.items.map(x=>`<li><span class="nm">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}${x.n>1?`<span class="x">×${x.n}</span>`:''}${x.p*4/(x.kcal||1)>=.35&&x.p>=10?'<span class="mini">高たんぱく</span>':''}</span>
-   <span class="pr">${x.price!=null?x.price*x.n+'円':'価格不明'}</span>
-   <span class="v"><span>P ${f1(x.p*x.n)}</span><span>F ${f1(x.f*x.n)}</span><span>C ${f1(x.c*x.n)}</span><span>${Math.round(x.kcal*x.n)}kcal</span>${x.salt!=null?`<span>塩分 ${f1(x.salt*x.n)}g</span>`:''}</span></li>`).join('')}</ul>`:''}
+  <ul class="items${rank>1?' small':''}">${r.items.map(itemRow).join('')}</ul>
   <div class="meters">${meter(MACROS[0],r.p,T.P)}${meter(MACROS[1],r.f,T.F)}${meter(MACROS[2],r.c,T.C)}</div>
   <div class="sum"><div><small>カロリー</small><b>${Math.round(r.k)}</b><small>目標 ${tk}kcal</small></div>
   <div><small>合計</small><b>${r.yen}円</b><small>${r.unknownPrice?'一部不明':'税込'}</small></div>
   <div><small>塩分</small><b>${f1(r.salt)}g</b><small>${r.unknownSalt?'一部不明':'食塩相当量'}</small></div></div>
   ${rank===1?`<div class="acts"><button class="btn" type="button" id="copy">買い物メモをコピー</button></div>`:''}</article>`;
 }
+function renderPins(B,R,rk){
+  const its=group(B.items);
+  $('pins').innerHTML=its.map(x=>`<span class="pinchip">${esc(x.name)}${x.n>1?' ×'+x.n:''}<button type="button" data-unpin="${esc(x.name)}" aria-label="${esc(x.name)}を外す">×</button></span>`).join('');
+  const over=[['P',B.p-st.P],['F',B.f-st.F],['C',B.c-st.C]].filter(([,v])=>v>0.05).map(([k,v])=>`${k}は${f1(v)}gオーバー`);
+  $('remain').innerHTML=its.length?`決めた分を引いた残り <b style="color:var(--p)">P ${f1(R.P)}</b> <b style="color:var(--f)">F ${f1(R.F)}</b> <b style="color:var(--c)">C ${f1(R.C)}</b> <span>（約${rk}kcal）から選びます</span>${over.length?`<br><span class="d over" style="color:var(--p)">決めた商品だけで${over.join('、')}しています</span>`:''}`:'メインを先に決めると、残りのPFCで組み合わせを探します。';
+}
+function renderPinSearch(){
+  const q=$('pinq').value.trim(),box=$('pinres');
+  if(!q||!DATA){box.innerHTML='';return}
+  const have=new Set(pinNames()),hit=items().filter(x=>String(x.name).includes(q)).slice(0,8);
+  box.innerHTML=hit.length?hit.map(x=>`<div class="pr-row"><span><b>${esc(x.name)}</b><small>P ${f1(x.p)} F ${f1(x.f)} C ${f1(x.c)} / ${Math.round(x.kcal)}kcal${x.price!=null?' / '+x.price+'円':''}</small></span>${have.has(x.name)?'<em>決定済み</em>':`<button class="lk" type="button" data-addpin="${esc(x.name)}">決める</button>`}</div>`).join(''):'<p class="none">見つかりませんでした</p>';
+}
 let last=null;
 function run(){
   save();if(!DATA)return;
-  const{T,tk,res}=search();last=res[0]||null;
+  const{T,tk,B,R,rk,res}=search();last=res[0]||null;
+  renderPins(B,R,rk);renderPinSearch();
   if(!tk){$('best').innerHTML='<div class="card empty">スライダーで、あと摂りたい量を設定してください</div>';$('alts').innerHTML='';}
+  else if(B.items.length&&rk<40){$('best').innerHTML=`<div class="card empty">決めた商品だけで、目標にほぼ届いています（残り約${rk}kcal）。</div>`;$('alts').innerHTML='';}
   else if(!res.length){$('best').innerHTML='<div class="card empty">条件に合う組み合わせが見つかりませんでした。<br>予算・塩分・ジャンルの条件をゆるめてみてください。</div>';$('alts').innerHTML='';}
   else{$('best').innerHTML=card(res[0],T,tk,1);$('alts').innerHTML=res.slice(1).map((r,i)=>card(r,T,tk,i+2)).join('')}
   renderList();
 }
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-addpin]');if(a){addPin(a.dataset.addpin);$('pinq').value='';renderPinSearch();return}
+  const u=e.target.closest('[data-unpin]');if(u){const n=u.dataset.unpin,arr=pinNames(),i=arr.indexOf(n);if(i>=0){arr.splice(i,1);setPins([...arr])}}
+});
+$('pinq').addEventListener('input',renderPinSearch);
 $('best').addEventListener('click',async e=>{if(e.target.id!=='copy'||!last)return;
   const s=STORES.find(x=>x.id===st.store).name;
   const txt=`【${s}で買うもの】\n`+last.items.map(x=>`・${x.name}${x.n>1?' ×'+x.n:''}`).join('\n')+`\n合計 P${f1(last.p)} F${f1(last.f)} C${f1(last.c)} / ${Math.round(last.k)}kcal / ${last.yen}円`;
@@ -304,7 +359,7 @@ function renderList(){
   const L=items(),q=$('q').value.trim();const s=STORES.find(x=>x.id===st.store).name;
   const hit=q?L.filter(x=>String(x.name).includes(q)):L;
   $('listTitle').textContent=`${s}の収録商品（${L.length}品）を見る`;
-  $('list').innerHTML='<tr><th>商品</th><th>P</th><th>F</th><th>C</th><th>kcal</th><th>塩分</th><th>価格</th></tr>'+hit.slice(0,300).map(x=>`<tr><td>${esc(x.name)}</td><td>${f1(x.p)}</td><td>${f1(x.f)}</td><td>${f1(x.c)}</td><td>${Math.round(x.kcal)}</td><td>${x.salt==null?'-':f1(x.salt)}</td><td>${x.price==null?'-':x.price+'円'}</td></tr>`).join('');
+  $('list').innerHTML='<tr><th>商品</th><th>P</th><th>F</th><th>C</th><th>kcal</th><th>塩分</th><th>価格</th><th></th></tr>'+hit.slice(0,300).map(x=>{const u=safeUrl(x.url);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}</td><td>${f1(x.p)}</td><td>${f1(x.f)}</td><td>${f1(x.c)}</td><td>${Math.round(x.kcal)}</td><td>${x.salt==null?'-':f1(x.salt)}</td><td>${x.price==null?'-':x.price+'円'}</td><td><button class="lk" type="button" data-addpin="${esc(x.name)}">決める</button></td></tr>`}).join('');
 }
 function setNotice(){
   const el=$('notice');
