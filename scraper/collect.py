@@ -41,13 +41,16 @@ LAWSON_CATS = {
 }
 FAMIMA = "https://www.family.co.jp"
 # 栄養成分の一覧ページ。番号は公式の並び。存在しない番号は自動でスキップ
-FAMIMA_SAFETY = {f"goods{n:03d}": None for n in range(10, 210, 10)}
-FAMIMA_SAFETY["friedfoods"] = "snack"
-FAMIMA_SAFETY_CAT = {"goods010": "carb", "goods020": "carb", "goods030": "carb", "goods040": "carb",
-                     "goods050": "carb", "goods060": "carb", "goods070": "carb", "goods080": "side",
-                     "goods090": "side", "goods100": "side", "goods110": "snack"}
-FAMIMA_PRICE_PAGES = ["omusubi", "obento", "sushi", "sandwich", "bread", "noodle", "pasta", "salad",
-                      "sidedishes", "deli", "friedfoods", "chukaman", "chilleddaily", "dessert"]
+# 栄養成分一覧ページ（掲載は一部の商品のみ）
+FAMIMA_SAFETY = {"goods010": "carb", "goods020": "carb", "goods030": "carb", "goods040": "carb",
+                 "goods050": "carb", "goods060": "carb", "goods070": "carb", "goods080": "side",
+                 "goods090": "side", "goods100": "side", "friedfoods": "snack", "chukaman": "snack",
+                 "oden": "side"}
+# 商品カテゴリ一覧 → 各商品の詳細ページ。栄養成分が載っている商品だけ取り込む
+FAMIMA_CATS = {"omusubi": "carb", "obento": "carb", "sushi": "carb", "sandwich": "carb", "bread": "carb",
+               "noodle": "carb", "pasta": "carb", "salad": "side", "sidedishes": "side", "deli": "side",
+               "chilleddaily": "pro", "friedfoods": "snack", "chukaman": "snack", "oden": "side",
+               "dessert": "sweets", "baked_sweets": "sweets"}
 
 
 class Fetcher:
@@ -136,25 +139,39 @@ def collect_lawson(f: Fetcher, limit: int) -> list[dict]:
 
 
 def collect_famima(f: Fetcher, limit: int) -> list[dict]:
-    prices: dict[str, int] = {}
-    for page in FAMIMA_PRICE_PAGES:
-        h = f.get(f"{FAMIMA}/goods/{page}.html")
-        if h:
-            prices.update(P.parse_famima_prices(h))
-    out = []
+    out, names, prices = [], set(), {}
+    # 1) 商品詳細ページ（価格あり）
+    for slug, cat in FAMIMA_CATS.items():
+        top = f.get(f"{FAMIMA}/goods/{slug}.html")
+        if not top:
+            continue
+        prices.update(P.parse_famima_prices(top))
+        links = P.famima_item_links(top)
+        got = 0
+        for link in links:
+            if len(out) >= limit:
+                return out
+            h = f.get(urljoin(FAMIMA, link))
+            item = P.parse_famima_item(h) if h else None
+            if item and item["name"] not in names:
+                names.add(item["name"])
+                out.append({**item, "cat": cat, "url": urljoin(FAMIMA, link)})
+                got += 1
+        print(f"ファミマ {slug}: 一覧{len(links)}件 → 栄養成分あり{got}件")
+    # 2) 栄養成分一覧ページにだけ載っている商品を補う（価格はカテゴリ一覧から照合）
     for page, cat in FAMIMA_SAFETY.items():
         h = f.get(f"{FAMIMA}/goods/safety/{page}.html")
         if not h:
             continue
-        items = P.parse_famima_safety(h)
-        print(f"ファミマ {page}: {len(items)}件")
-        for it in items:
-            it["cat"] = cat or FAMIMA_SAFETY_CAT.get(page, "side")
-            it["price"] = prices.get(it["name"])
-            it["url"] = f"{FAMIMA}/goods/safety/{page}.html"
+        add = 0
+        for it in P.parse_famima_safety(h):
+            if it["name"] in names or len(out) >= limit:
+                continue
+            names.add(it["name"])
+            it.update(cat=cat, price=prices.get(it["name"]), url=f"{FAMIMA}/goods/safety/{page}.html")
             out.append(it)
-            if len(out) >= limit:
-                return out
+            add += 1
+        print(f"ファミマ safety/{page}: 追加{add}件")
     return out
 
 

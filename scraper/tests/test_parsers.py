@@ -69,3 +69,31 @@ def test_famima_prices():
 
 def test_missing_nutrition_returns_none():
     assert P.parse_seven_item("<title>x</title><p>栄養成分の記載なし</p>") is None
+
+
+FAMIMA_DETAIL = """<html><head><title>コールスローサラダ ｜商品情報｜ファミリーマート</title></head><body>
+<p>発売地域</p><p>北海道</p><h1>コールスローサラダ</h1>
+<p>ファミリーマート通常価格</p><p><span>230円（税込248円）</span></p>
+<div class="modal"><p>アレルゲン・栄養成分</p><ul><li><p>コールスローサラダ</p><dl><dt>対象地域</dt><dd><ul><li>北海道</li></ul></dd></dl>
+<table><tr><th>熱量<br>（kcal）</th><th>たんぱく質<br>（g）</th><th>脂質<br>（g）</th><th>炭水化物<br>（g）</th><th>食塩相当量<br>（g）</th></tr>
+<tr><td>123</td><td>1.6</td><td>9.3</td><td>9.4</td><td>1.40</td></tr></table></li></ul></div>
+<ul><li><a href="https://www.family.co.jp/goods/chilleddaily/2230344.html"><p>227円 （税込245円）</p></a></li></ul>
+</body></html>"""
+
+FAMIMA_DETAIL_NO_NUTRITION = """<html><head><title>半熟ゆでたまご　2個入 ｜商品情報｜ファミリーマート</title></head>
+<body><h1>半熟ゆでたまご　2個入</h1><p>196円（税込211円）</p></body></html>"""
+
+FAMIMA_CAT = """<a href="https://www.family.co.jp/goods/chilleddaily/2540139.html"><p>半熟ゆでたまご 2個入</p><p>196円 （税込211円）</p></a>
+<a href="/goods/omusubi/0411622.html">x</a><a href="https://www.family.co.jp/goods/safety.html">x</a>"""
+
+
+def test_famima_item():
+    it = P.parse_famima_item(FAMIMA_DETAIL)
+    assert (it["name"], it["kcal"], it["p"], it["f"], it["c"], it["salt"], it["price"]) == \
+        ("コールスローサラダ", 123, 1.6, 9.3, 9.4, 1.4, 248)
+    assert P.parse_famima_item(FAMIMA_DETAIL_NO_NUTRITION) is None
+
+
+def test_famima_links():
+    assert P.famima_item_links(FAMIMA_CAT) == ["/goods/chilleddaily/2540139.html", "/goods/omusubi/0411622.html"]
+    assert P.parse_famima_prices(FAMIMA_CAT) == {"半熟ゆでたまご 2個入": 211}

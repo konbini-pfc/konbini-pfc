@@ -5,117 +5,119 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>コンビニPFCマッチ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 明るく親しみやすい、買い物中に片手でさっと使えるおしゃべりな相棒
-   IDEA: コンビニの「おかいものかご」。目標の丸いPFCドーナツに、選んだ商品が積み上がる
-   PICTURE: 目標バランスのドーナツと3本のスライダー、すぐ下に「いちばん近いかご」
-   COLOUR and TYPE: 桜色の地、P=コーラル F=レモン C=ミント、丸ゴシック M PLUS Rounded 1c
-   LAYOUT: 上に入力カード、下に結果。900px以上は左入力・右結果の2列 */
+/* VOICE: 落ち着いた大人の道具。余白と細い罫で、数字が主役
+   IDEA: 上質な文具店の計量カード。墨色の地図記号のように、P・F・Cを抑えた三色で示す
+   PICTURE: 目標バランスの細いリングと3本のスライダー、すぐ下に「いちばん近い組み合わせ」
+   COLOUR and TYPE: 石のような薄いグレー地と墨色、ワイン・古金・青磁の三色 / Zen Kaku Gothic New
+   LAYOUT: 上に入力カード、下に結果。920px以上は左入力・右結果の2列 */
 :root{color-scheme:light dark;
---bg:light-dark(#fff4f7,#1b1219);--card:light-dark(#ffffff,#271b25);--ink:light-dark(#3a2433,#fbeef4);--sub:light-dark(#8a6b7c,#c9a9ba);
---line:light-dark(#f6d9e3,#3d2a38);--soft:light-dark(#fdeaf0,#33232f);
---pink:light-dark(#ff5c8a,#ff7aa0);--p:light-dark(#ff5c8a,#ff7aa0);--f:light-dark(#f5a300,#ffc23d);--c:light-dark(#1fb39f,#4fd6c2);
---acc:#ff5c8a;--sh:0 6px 20px light-dark(rgba(255,92,138,.14),rgba(0,0,0,.35))}
+--bg:light-dark(#f0f1ef,#111312);--card:light-dark(#ffffff,#191c1b);--ink:light-dark(#1d2120,#e9ecea);--sub:light-dark(#6c726f,#9aa29e);
+--line:light-dark(#dde0dd,#2b302e);--soft:light-dark(#eceeec,#222624);
+--pink:var(--ink);--p:light-dark(#a8475a,#e08a99);--f:light-dark(#a98226,#d8b45c);--c:light-dark(#3c6e7a,#80b4c1);
+--acc:var(--ink);--sh:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-button,input,select{font-family:inherit}
-header{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-h1{margin:0;font-size:clamp(26px,6vw,38px);line-height:1.1;font-weight:800;color:var(--pink)}
-h1 small{display:block;font-size:14px;font-weight:500;color:var(--sub);margin-top:4px}
-.stores{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:99px;box-shadow:var(--sh)}
-.stores button{border:0;background:transparent;color:var(--ink);font-weight:700;font-size:14px;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer;display:flex;align-items:center;gap:6px}
-.stores button i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.stores button[aria-pressed=true]{background:var(--acc);color:#fff}
-.stores button[aria-pressed=true] i{background:#fff!important}
-main{max-width:1240px;margin:auto;padding:10px max(4vw,16px) 56px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:920px){main{grid-template-columns:minmax(0,400px) minmax(0,1fr)}.inputs{position:sticky;top:12px;align-self:start}}
-.card{background:var(--card);border-radius:24px;padding:18px;box-shadow:var(--sh)}
-h2{font-size:18px;margin:0 0 10px;font-weight:800}
-.goal{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:6px}
-.donut{position:relative;width:120px;height:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+button,input,select{font-family:inherit;letter-spacing:inherit}
+header{max-width:1240px;margin:auto;padding:26px max(4vw,16px) 10px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.1;font-weight:700;color:var(--ink);letter-spacing:.04em}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:8px;letter-spacing:.06em}
+.stores{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.stores button{border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);font-weight:500;font-size:14px;min-height:42px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.stores button:first-child{border-left:0}
+.stores button i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.stores button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 64px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:920px){main{grid-template-columns:minmax(0,390px) minmax(0,1fr)}.inputs{position:sticky;top:16px;align-self:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font-size:13px;margin:0 0 14px;font-weight:500;color:var(--sub);letter-spacing:.12em}
+.goal{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:center;margin-bottom:4px}
+.donut{position:relative;width:112px;height:112px}
 .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
 .donut div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
-.donut b{font-size:26px;font-weight:800}.donut span{font-size:12px;color:var(--sub)}
-.legend{display:grid;gap:4px;font-size:14px}
-.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:4px}
-.sl{margin:14px 0 0}
-.sl .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.tag{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px}
-.tag em{font-style:normal;color:#fff;border-radius:8px;padding:0 8px;font-size:14px;line-height:24px}
-.num{display:flex;align-items:center;gap:6px}
-.num input{width:4.6em;font-size:20px;font-weight:800;text-align:right;border:2px solid var(--line);border-radius:12px;padding:4px 8px;background:var(--bg);color:var(--ink);min-height:44px}
-.num span{color:var(--sub);font-size:14px}
-.row{display:flex;align-items:center;gap:8px}
-.pm{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:22px;font-weight:800;cursor:pointer;touch-action:manipulation;user-select:none}
-.pm:active{transform:scale(.92)}
-input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--k) var(--v),var(--soft) var(--v));outline-offset:6px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--k);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:grab}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--k);cursor:grab}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;min-height:38px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--soft);border-color:var(--pink);color:var(--pink)}
-.opts{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
-.opt{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:8px;font-size:14px;font-weight:700}
-.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px;gap:2px;flex-wrap:wrap}
-.seg button{flex:1;border:0;background:transparent;color:var(--ink);border-radius:99px;min-height:38px;font-weight:700;font-size:13px;cursor:pointer;padding:0 8px}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--pink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-select{min-height:42px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;padding:0 10px;width:100%}
-.tg{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;min-height:40px;cursor:pointer}
-.tg input{width:22px;height:22px;accent-color:var(--pink)}
-details{margin-top:12px}
-summary{cursor:pointer;font-weight:800;font-size:14px;min-height:40px;display:flex;align-items:center;color:var(--pink)}
+.donut b{font-size:26px;font-weight:700}.donut span{font-size:11px;color:var(--sub);letter-spacing:.1em}
+.legend{display:grid;gap:6px;font-size:13px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:8px}.legend i{width:16px;height:2px;border-radius:0}
+.sl{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.sl .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.tag{display:inline-flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
+.tag em{font-style:normal;color:var(--k);font-weight:700;font-size:15px;width:1.2em}
+.num{display:flex;align-items:baseline;gap:6px}
+.num input{width:4.4em;font-size:22px;font-weight:700;text-align:right;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:2px 2px;background:transparent;color:var(--ink);min-height:40px}
+.num input:focus{border-bottom-color:var(--ink);outline:none}
+.num span{color:var(--sub);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.pm{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:400;cursor:pointer;touch-action:manipulation;user-select:none}
+.pm:active{background:var(--soft)}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--k) var(--v),var(--line) var(--v));outline-offset:8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--card);border:2px solid var(--k);cursor:grab}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--card);border:2px solid var(--k);cursor:grab}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;min-height:36px;padding:0 14px;font-size:13px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opts{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.opt{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--sub)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);min-height:38px;font-weight:500;font-size:13px;cursor:pointer;padding:0 6px;white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px;padding:0 10px;width:100%}
+.tg{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:400;min-height:38px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--ink)}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+summary{cursor:pointer;font-weight:500;font-size:14px;min-height:42px;display:flex;align-items:center;color:var(--ink)}
 .rem{display:grid;grid-template-columns:4.6em repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:13px}
-.rem input{width:100%;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px;background:var(--bg);color:var(--ink);text-align:right}
-.btn{border:0;border-radius:99px;background:var(--pink);color:#fff;font-weight:800;font-size:15px;min-height:46px;padding:0 20px;cursor:pointer;box-shadow:0 4px 12px rgba(255,92,138,.35)}
-.btn.ghost{background:var(--soft);color:var(--pink);box-shadow:none}
-:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-.notice{font-size:13px;color:var(--sub);background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:14px;border:2px dashed var(--line)}
-.basket{position:relative}
-.basket .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.basket .hd small{color:var(--sub);font-size:13px;font-weight:700}
-.basket h3{margin:2px 0 0;font-size:clamp(20px,4vw,26px);font-weight:800;line-height:1.2}
-.badge{flex:none;width:84px;height:84px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-content:center;text-align:center;line-height:1;transform:rotate(8deg)}
-.badge b{font-size:30px;font-weight:800}.badge span{font-size:11px;font-weight:700;margin-top:2px}
-.items{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
-.items li{background:var(--bg);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
-.items .nm{font-weight:800;overflow-wrap:anywhere}.items .nm a{color:inherit}
-.items .x{color:var(--pink);margin-left:4px}
-.items .pr{font-weight:800;white-space:nowrap}
-.items .v{grid-column:1/-1;font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 10px}
-.mini{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--pink);margin-left:6px;vertical-align:2px}
-.meters{display:grid;gap:9px;margin-top:14px}
-.m{display:grid;grid-template-columns:1.6em minmax(0,1fr) 8.8em;align-items:center;gap:8px;font-size:14px}
-.m b{font-weight:800}
-.bar{position:relative;height:14px;border-radius:99px;background:var(--soft);overflow:visible}
-.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .45s cubic-bezier(.3,1.4,.5,1)}
-.bar u{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink);opacity:.55}
-.m .n{text-align:right;white-space:nowrap;font-weight:700}
-.m .d{font-size:12px;color:var(--sub);margin-left:3px}.m .d.over{color:var(--p)}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.sum div{background:var(--soft);border-radius:14px;padding:8px 10px;text-align:center}
-.sum small{display:block;font-size:12px;color:var(--sub);font-weight:700}
-.sum b{font-size:18px;font-weight:800;white-space:nowrap}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.alts{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-top:16px}
-.alts .badge{width:62px;height:62px}.alts .badge b{font-size:22px}.alts h3{font-size:17px}
+.rem input{width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--card);color:var(--ink);text-align:right}
+.btn{border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;min-height:44px;padding:0 20px;cursor:pointer;letter-spacing:.08em}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.notice{font-size:12px;color:var(--sub);padding:0 2px 12px;margin-bottom:16px;border-bottom:1px solid var(--line);letter-spacing:.04em}
+.basket .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.basket .hd small{color:var(--sub);font-size:12px;font-weight:500;letter-spacing:.12em}
+.basket h3{margin:6px 0 0;font-size:clamp(19px,3.6vw,24px);font-weight:700;line-height:1.35}
+.badge{flex:none;width:76px;height:76px;border-radius:50%;border:1px solid var(--ink);color:var(--ink);display:grid;place-content:center;text-align:center;line-height:1}
+.badge b{font-size:26px;font-weight:700}.badge span{font-size:10px;font-weight:500;margin-top:4px;color:var(--sub);letter-spacing:.08em}
+.items{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)}
+.items li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:baseline}
+.items .nm{font-weight:500;overflow-wrap:anywhere}.items .nm a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+.items .x{color:var(--sub);margin-left:4px}
+.items .pr{font-weight:500;white-space:nowrap}
+.items .v{grid-column:1/-1;font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px}
+.mini{display:inline-block;font-size:10px;font-weight:500;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--sub);margin-left:8px;vertical-align:2px;letter-spacing:.06em}
+.meters{display:grid;gap:12px;margin-top:18px}
+.m{display:grid;grid-template-columns:1.4em minmax(0,1fr) 8.8em;align-items:center;gap:10px;font-size:13px}
+.m b{font-weight:700}
+.bar{position:relative;height:4px;border-radius:2px;background:var(--soft)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .5s ease}
+.bar u{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--ink)}
+.m .n{text-align:right;white-space:nowrap;font-weight:500}
+.m .d{font-size:11px;color:var(--sub);margin-left:4px}.m .d.over{color:var(--p)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sum div{padding:10px 8px;text-align:center;border-left:1px solid var(--line)}.sum div:first-child{border-left:0}
+.sum small{display:block;font-size:11px;color:var(--sub);font-weight:400;letter-spacing:.06em}
+.sum b{font-size:18px;font-weight:700;white-space:nowrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.alts{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-top:14px}
+.alts .badge{width:58px;height:58px}.alts .badge b{font-size:20px}.alts h3{font-size:16px}
 .empty{text-align:center;padding:30px 10px;color:var(--sub)}
 .ad-slot{display:none}
-.list input[type=search]{width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
+.list input[type=search]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);margin:6px 0 10px}
+.list{border-top:1px solid var(--line)}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--sub)}
+th,td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;transition:.25s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:420px){.goal{grid-template-columns:100px minmax(0,1fr)}.donut{width:100px;height:100px}.m{grid-template-columns:1.4em minmax(0,1fr) 7.6em;font-size:13px}.stores button{padding:0 10px}}
+@media(max-width:420px){.goal{grid-template-columns:96px minmax(0,1fr)}.donut{width:96px;height:96px}.m{grid-template-columns:1.3em minmax(0,1fr) 7.8em;font-size:12px}.stores button{padding:0 11px}.card{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-<h1>コンビニPFCマッチ<small>あと何g？を入れるだけ。近い組み合わせを見つけます</small></h1>
+<h1>コンビニPFCマッチ<small>残りのPFCから、近い組み合わせを。</small></h1>
 <div class="stores" id="stores" role="group" aria-label="お店"></div>
 </header>
 <main>
@@ -160,9 +162,9 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <script>
 {
 const STORES=[{id:'seven',name:'セブン',color:'#f26b21'},{id:'lawson',name:'ローソン',color:'#1f7fd1'},{id:'famima',name:'ファミマ',color:'#16a34a'}];
-const CATS={pro:'たんぱく質',carb:'ごはん・パン・麺',side:'おかず・サラダ',snack:'ホットスナック',sweets:'スイーツ',drink:'ヨーグルト・飲料'};
-const MACROS=[{k:'P',name:'たんぱく質',max:120,col:'var(--p)',raw:'#ff5c8a'},{k:'F',name:'脂質',max:60,col:'var(--f)',raw:'#f5a300'},{k:'C',name:'炭水化物',max:200,col:'var(--c)',raw:'#1fb39f'}];
-const PRESETS=[['朝ごはん',20,8,40],['お昼',30,12,60],['夜ごはん',40,15,70],['おやつ',10,5,20],['トレ後',30,5,50]];
+const CATS={pro:'たまご・チーズ・日配',carb:'ごはん・パン・麺',side:'おかず・サラダ',snack:'ホットスナック',sweets:'スイーツ',drink:'ヨーグルト・飲料'};
+const MACROS=[{k:'P',name:'たんぱく質',max:120,col:'var(--p)',raw:'var(--p)'},{k:'F',name:'脂質',max:60,col:'var(--f)',raw:'var(--f)'},{k:'C',name:'炭水化物',max:200,col:'var(--c)',raw:'var(--c)'}];
+const PRESETS=[['朝食',20,8,40],['昼食',30,12,60],['夕食',40,15,70],['間食',10,5,20],['トレーニング後',30,5,50]];
 const MODES=[['pfc','PFC重視'],['kcal','カロリー'],['cheap','安さも']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=id=>document.getElementById(id);
@@ -177,7 +179,7 @@ const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setT
 /* ---------- 入力UI ---------- */
 $('stores').innerHTML=STORES.map(s=>`<button type="button" data-s="${s.id}"><i style="background:${s.color}"></i>${s.name}</button>`).join('');
 $('sliders').innerHTML=MACROS.map(m=>`<div class="sl" style="--k:${m.col}">
- <div class="top"><span class="tag"><em style="background:${m.col}">${m.k}</em>${m.name}</span>
+ <div class="top"><span class="tag"><em>${m.k}</em>${m.name}</span>
  <span class="num"><input type="number" inputmode="decimal" min="0" max="${m.max*2}" id="n${m.k}" aria-label="${m.name}（g）"><span>g</span></span></div>
  <div class="row"><button class="pm" type="button" data-pm="${m.k}" data-d="-1" aria-label="${m.name}を1g減らす">−</button>
  <input type="range" min="0" max="${m.max}" step="1" id="r${m.k}" aria-label="${m.name}スライダー">
@@ -200,7 +202,7 @@ function syncInputs(){
 function drawDonut(){
   const e=[st.P*4,st.F*9,st.C*4],t=e.reduce((a,b)=>a+b,0);$('tk').textContent=Math.round(t);
   const C=2*Math.PI*15.9;let off=0;
-  $('donut').innerHTML=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--soft)" stroke-width="6"/>`+(t?MACROS.map((m,i)=>{const len=e[i]/t*C;const s=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${m.raw}" stroke-width="6" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"/>`;off+=len;return s}).join(''):'');
+  $('donut').innerHTML=`<circle cx="21" cy="21" r="15.9" fill="none" style="stroke:var(--soft)" stroke-width="2.2"/>`+(t?MACROS.map((m,i)=>{const len=e[i]/t*C;const s=`<circle cx="21" cy="21" r="15.9" fill="none" style="stroke:${m.raw}" stroke-width="2.2" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"/>`;off+=len;return s}).join(''):'');
   $('legend').innerHTML=MACROS.map((m,i)=>`<span><i style="background:${m.col}"></i>${m.name} ${t?Math.round(e[i]/t*100):0}%</span>`).join('');
 }
 let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(run,140)};
@@ -273,7 +275,7 @@ function meter(m,val,tgt){const max=Math.max(tgt*1.4,val,1),d=val-tgt;
   return `<div class="m"><b style="color:${m.col}">${m.k}</b><div class="bar"><i style="width:${Math.min(100,val/max*100)}%;background:${m.col}"></i><u style="left:${tgt/max*100}%"></u></div><span class="n">${f1(val)}/${f1(tgt)}g<span class="d ${d>0.5?'over':''}">${d>=0?'+':''}${f1(d)}</span></span></div>`}
 function card(r,T,tk,rank){
   const n=r.items.reduce((a,x)=>a+x.n,0);
-  return `<article class="card basket"><div class="hd"><div><small>${rank===1?'いちばん近いかご':rank+'番目の候補'}・${n}品</small>
+  return `<article class="card basket"><div class="hd"><div><small>${rank===1?'いちばん近い組み合わせ':'候補 '+rank}・${n}品</small>
   <h3>${r.items.map(x=>esc(x.name)+(x.n>1?' ×'+x.n:'')).join(' ＋ ')}</h3></div>
   <div class="badge"><b>${r.match}</b><span>% 一致</span></div></div>
   ${rank===1?`<ul class="items">${r.items.map(x=>`<li><span class="nm">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}${x.n>1?`<span class="x">×${x.n}</span>`:''}${x.p*4/(x.kcal||1)>=.35&&x.p>=10?'<span class="mini">高たんぱく</span>':''}</span>
@@ -289,7 +291,7 @@ let last=null;
 function run(){
   save();if(!DATA)return;
   const{T,tk,res}=search();last=res[0]||null;
-  if(!tk){$('best').innerHTML='<div class="card empty">スライダーで、あと摂りたい量をセットしてね</div>';$('alts').innerHTML='';}
+  if(!tk){$('best').innerHTML='<div class="card empty">スライダーで、あと摂りたい量を設定してください</div>';$('alts').innerHTML='';}
   else if(!res.length){$('best').innerHTML='<div class="card empty">条件に合う組み合わせが見つかりませんでした。<br>予算・塩分・ジャンルの条件をゆるめてみてください。</div>';$('alts').innerHTML='';}
   else{$('best').innerHTML=card(res[0],T,tk,1);$('alts').innerHTML=res.slice(1).map((r,i)=>card(r,T,tk,i+2)).join('')}
   renderList();

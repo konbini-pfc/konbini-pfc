@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "17 18 * * 0"   # 毎週月曜 3:17（日本時間）
   workflow_dispatch:        # 手動実行ボタン
+    inputs:
+      only:
+        description: "取り直すチェーン（空欄なら3社すべて）"
+        type: choice
+        options: ["", "famima", "seven", "lawson"]
+        default: ""
 
 permissions:
   contents: write
@@ -19,7 +25,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -r scraper/requirements.txt
       - run: python -m pytest -q scraper/tests
-      - run: python scraper/collect.py --out data/products.json
+      - name: 商品データを集める
+        run: python scraper/collect.py --out data/products.json ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
       - name: 変更があればコミット
         run: |
           if git diff --quiet data/products.json; then echo "変更なし"; exit 0; fi

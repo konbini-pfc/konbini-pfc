@@ -124,6 +124,24 @@ def parse_famima_safety(html: str) -> list[dict]:
     return items
 
 
+def famima_item_links(html: str) -> list[str]:
+    """カテゴリ一覧ページから商品詳細ページのパス（/goods/<カテゴリ>/<7桁>.html）。"""
+    found = re.findall(r'href="(?:https://www\.family\.co\.jp)?(/goods/[a-z_]+/\d{7}\.html)"', html)
+    return sorted(set(found))
+
+
+def parse_famima_item(html: str) -> dict | None:
+    """商品詳細ページ。栄養成分の表があるページだけ値を返す（無い商品も多い）。"""
+    rows = parse_famima_safety(html)
+    if not rows:
+        return None
+    text = _text(html)
+    item = dict(rows[0])
+    item["name"] = re.sub(r"\s+", " ", _title(html)).strip() or item["name"]
+    item["price"] = parse_price(text)
+    return item
+
+
 def parse_famima_prices(html: str) -> dict[str, int]:
     """カテゴリ一覧ページから 商品名 -> 税込価格。"""
     lines = [l.strip() for l in _text(html).split("\n") if l.strip()]
