@@ -15,6 +15,7 @@ scraper/collect.py                 収集スクリプト（requests + BeautifulS
 scraper/parsers.py                 HTMLから栄養成分を取り出す純粋関数（テスト対象）
 scraper/tests/test_parsers.py      pytest。実サイトの構造を再現した小さなHTMLで検証
 scraper/make_sample.py             実データ取得前のサンプル生成（今は未使用）
+pages/about.html / privacy.html    このアプリについて（免責・お問い合わせ）とプライバシーポリシー。pages/base.css を共有。index.html の下部フッターからリンク
 .github/workflows/update-data.yml  毎週月曜3:17 JST＋手動実行。入力 only=famima/seven/lawson で1社だけ取り直し可
 ```
 
@@ -48,7 +49,8 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 
 ## 公開
 - 動作確認用に claude.ai のアーティファクトとして公開している（https://claude.ai/artifact/W2ZyfvduNtH3dJFQYoegU8 、index.html と data/products.json の2ファイル）。外部画像・外部通信は読み込めない環境
-- 本番は GitHub Pages / Cloudflare Pages など静的ホスティングを想定（まだ未設定）
+- **本番: GitHub Pages で公開中** https://shuuu1109.github.io/konbini-pfc/ （2026-11-30〜。main ブランチの / (root) から配信。リポジトリは公開済み）。週次の自動更新で main の data/products.json が変わると自動で反映される
+- 公開前に、最初のコミットに残っていたオーナーの個人メールを履歴から消した（noreply に書き換えて強制プッシュ済み）。今後もコミットに個人メールを入れない
 
 ## 開発ルール
 - 変更後は `python -m pytest -q scraper/tests` と、index.html のスクリプトの構文チェック（`node --check`）を行う
@@ -56,8 +58,14 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 - 商品データ由来の文字列は必ず `esc()` を通し、URLは `safeUrl()`（https のみ）で確認する
 - コミットメッセージは日本語
 
+## 各社サイトの利用規約（2026-11-30 確認）
+- セブン「ご利用規約」/rule.html、ローソン「ご利用規約」/kiyaku/rule.html と「リンクについて」/about/link.html、ファミマ「ホームページのご利用について」/other/how_to_use.html
+- 3社とも **「本サイトを利用した営業行為、営利目的行為」を禁止** し、掲載内容の私的利用の範囲をこえる複製・転載を禁止している。ローソンは営利目的のリンクも「ご遠慮願います」
+- 栄養成分の数値そのものは事実の情報だが、広告で収益を得ると規約の「営利目的」にあたると言われるおそれがある → **広告を出す前に各社へ許可を問い合わせる**方針（文面の下書きはオーナーに渡し済み）。許可が出ない会社は掲載をやめる／リンクのみにする等を検討
+- 現状（広告なし・非公式と明記・写真やロゴは使わない・テキストリンク）は維持する
+
 ## 残りの課題
 1. セブンの「何当たりの値か」問題（プレミアム品の100g当たり疑い）の扱い
 2. よく使う組み合わせのお気に入り保存
-3. 本番公開（GitHub Pages）、各社サイトの利用規約の確認
-4. 収益化: 広告枠に AdSense → アフィリエイト → PWA → アプリ化
+3. URLから「shuuu1109」を外す: GitHub の組織（例 konbini-pfc）を作り、リポジトリを引っ越して `<組織>.github.io` に改名する方針（オーナーが選択、手順は案内済み）
+4. （保留）広告・収益化。2026-11-30 オーナー判断で「とりあえず置いておく」。再開時は各社への利用許可の問い合わせから（文面の下書きは渡し済み）
