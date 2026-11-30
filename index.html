@@ -20,6 +20,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+<!-- アクセス解析（Google アナリティクス）。本番のアドレスでだけ読み込む -->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+if(location.hostname==='konbini-pfc.github.io'){
+  const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-85JMSKT15F';document.head.appendChild(s);
+  gtag('js',new Date());
+  gtag('config','G-85JMSKT15F',{display_mode:(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'standalone':'browser'});
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -268,6 +277,8 @@ try{const q=new URLSearchParams(location.search);
 }catch(e){}
 const save=()=>{try{localStorage.setItem('pfcm2',JSON.stringify(st))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
+/* 使われ方の記録（Google アナリティクスのイベント）。個人を特定する情報は送らない */
+const track=(name,params)=>{try{gtag('event',name,params||{})}catch(e){}};
 /* お気に入り：組み合わせを商品名で保存（データ更新で番号が変わっても使えるように）。端末内だけに保存 */
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem('pfcfav1')||'[]');if(!Array.isArray(FAV))FAV=[]}catch(e){FAV=[]}
 const saveFav=()=>{try{localStorage.setItem('pfcfav1',JSON.stringify(FAV))}catch(e){}};
@@ -314,13 +325,13 @@ let hold;const stopHold=()=>clearInterval(hold);
 $('sliders').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pm]');if(!b)return;e.preventDefault();const k=b.dataset.pm,d=+b.dataset.d;setMacro(k,st[k]+d);let n=0;clearInterval(hold);hold=setInterval(()=>{n++;if(n>3)setMacro(k,st[k]+d*(n>15?5:1))},110)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('sliders').addEventListener(ev,stopHold));
 $('sliders').addEventListener('keydown',e=>{const b=e.target.closest('[data-pm]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setMacro(b.dataset.pm,st[b.dataset.pm]+(+b.dataset.d))}});
-$('stores').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st.store=b.dataset.s;syncInputs();run()}});
+$('stores').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st.store=b.dataset.s;syncInputs();run();track('select_store',{store:st.store})}});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[+b.dataset.p];[st.P,st.F,st.C]=p.slice(1);syncInputs();run()});
-$('maxN').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){st.maxN=+b.dataset.n;syncInputs();run()}});
-$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){st.mode=b.dataset.m;syncInputs();run()}});
+$('maxN').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){st.maxN=+b.dataset.n;syncInputs();run();track('select_count',{count:st.maxN})}});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){st.mode=b.dataset.m;syncInputs();run();track('select_mode',{mode:st.mode})}});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;st.ex=st.ex.includes(c)?st.ex.filter(x=>x!==c):[...st.ex,c];syncInputs();run()});
 $('budget').addEventListener('change',e=>{st.budget=+e.target.value;run()});
-$('over').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){st.over=b.dataset.o;syncInputs();run()}});
+$('over').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){st.over=b.dataset.o;syncInputs();run();track('select_over',{over:st.over})}});
 $('noDup').addEventListener('change',e=>{st.noDup=e.target.checked;run()});
 $('calcRem').addEventListener('click',()=>{for(const m of MACROS)st[m.k]=Math.max(0,Math.round((+$('g'+m.k).value||0)-(+$('e'+m.k).value||0)));syncInputs();run();$('best').scrollIntoView({behavior:'smooth',block:'start'})});
 $('q').addEventListener('input',renderList);
@@ -468,7 +479,7 @@ function renderMainItems(L,main){
 }
 $('mainQ').addEventListener('input',()=>renderMainItems());
 $('mainCat').addEventListener('change',e=>{st.mainCat=e.target.value;const m=pinned()[0];if(m&&st.mainCat!=='all'&&m.cat!==st.mainCat)st.pin={...(st.pin||{}),[st.store]:[]};run()});
-$('mainItem').addEventListener('change',e=>setPins(e.target.value?[e.target.value]:[]));
+$('mainItem').addEventListener('change',e=>{setPins(e.target.value?[e.target.value]:[]);track('select_main',{store:st.store,item_name:e.target.value||'(なし)',category:st.mainCat})});
 let last=null;
 function run(){
   save();if(!DATA)return;
@@ -502,6 +513,7 @@ async function shareCombo(r){if(!r)return;
   const s=STORES.find(x=>x.id===st.store).name;
   const text=`${s}で P${f1(st.P)} F${f1(st.F)} C${f1(st.C)} に近い組み合わせ\n`+r.items.map(x=>`・${String(x.name).replace(/[\s　]+/g,' ')}${x.n>1?' ×'+x.n:''}`).join('\n')+`\n合計 P${f1(r.p)} F${f1(r.f)} C${f1(r.c)} / ${Math.round(r.k)}kcal / ${r.yen}円\n#コンビニPFCマッチ`;
   const url=shareUrl();
+  track('share',{store:st.store,method:navigator.share?'share_sheet':'copy'});
   if(navigator.share){try{await navigator.share({title:'コンビニPFCマッチ',text,url});return}catch(err){if(err&&err.name==='AbortError')return}}
   copyText(text+'\n'+url)}
 async function copyText(txt){try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(err){toast('コピーできませんでした')}}
@@ -517,18 +529,19 @@ const peekObs=new IntersectionObserver(es=>{for(const e of es)bestVisible=e.isIn
 peekObs.observe($('best'));
 $('peek').addEventListener('click',()=>$('best').scrollIntoView({behavior:'smooth',block:'start'}));
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-addpin]');if(a){addPin(a.dataset.addpin);return}
+  const off=e.target.closest('a.lk[target=_blank]');if(off)track('open_official',{store:st.store});
+  const a=e.target.closest('[data-addpin]');if(a){addPin(a.dataset.addpin);track('select_main',{store:st.store,item_name:a.dataset.addpin,from:'button'});return}
   const u=e.target.closest('[data-unpin]');if(u){const n=u.dataset.unpin,arr=pinNames(),i=arr.indexOf(n);if(i>=0){arr.splice(i,1);setPins([...arr])}return}
   const fv=e.target.closest('[data-fav]');if(fv){const r=lastRes[+fv.dataset.fav];if(!r)return;
     const its=r.items.map(x=>({name:x.name,n:x.n})),key=favKey(st.store,its),j=FAV.findIndex(f=>favKey(f.store,f.items)===key);
-    if(j>=0){FAV.splice(j,1);toast('お気に入りから外しました')}else{FAV.unshift({store:st.store,items:its,t:Date.now()});FAV=FAV.slice(0,30);toast('お気に入りに保存しました');$('favbox').open=true}
+    if(j>=0){FAV.splice(j,1);toast('お気に入りから外しました');track('favorite_remove',{store:st.store})}else{track('favorite_add',{store:st.store,count:its.length});FAV.unshift({store:st.store,items:its,t:Date.now()});FAV=FAV.slice(0,30);toast('お気に入りに保存しました');$('favbox').open=true}
     saveFav();run();return}
   const sh=e.target.closest('[data-share]');if(sh){shareCombo(lastRes[+sh.dataset.share]);return}
   const fd=e.target.closest('[data-favdel]');if(fd){FAV.splice(+fd.dataset.favdel,1);saveFav();run();toast('削除しました');return}
-  const fc=e.target.closest('[data-favcopy]');if(fc){const f=FAV[+fc.dataset.favcopy];if(!f)return;const s=STORES.find(x=>x.id===f.store).name;
+  const fc=e.target.closest('[data-favcopy]');if(fc){const f=FAV[+fc.dataset.favcopy];if(!f)return;track('copy_memo',{from:'favorite'});const s=STORES.find(x=>x.id===f.store).name;
     copyText(`【${s}で買うもの】\n`+f.items.map(x=>`・${x.name}${x.n>1?' ×'+x.n:''}`).join('\n'))}
 });
-$('best').addEventListener('click',async e=>{if(e.target.id!=='copy'||!last)return;
+$('best').addEventListener('click',async e=>{if(e.target.id!=='copy'||!last)return;track('copy_memo',{from:'result'});
   const s=STORES.find(x=>x.id===st.store).name;
   const txt=`【${s}で買うもの】\n`+last.items.map(x=>`・${x.name}${x.n>1?' ×'+x.n:''}`).join('\n')+`\n合計 P${f1(last.p)} F${f1(last.f)} C${f1(last.c)} / ${Math.round(last.k)}kcal / ${last.yen}円`;
   try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(err){toast('コピーできませんでした')}});
@@ -544,7 +557,7 @@ function setNotice(){
   else{const d=DATA.updated?new Date(DATA.updated):null;el.textContent=`各社公式サイトの栄養成分をもとに${d&&!isNaN(d)?`${d.getMonth()+1}月${d.getDate()}日`:''}更新。地域・時期で内容が変わるので、購入時はパッケージも確認してください。`}
 }
 $('area').innerHTML=AREAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('area').value=st.area||'';
-$('area').addEventListener('change',e=>{st.area=e.target.value;run()});
+$('area').addEventListener('change',e=>{st.area=e.target.value;run();track('select_area',{area:st.area||'all'})});
 syncInputs();
 /* ホーム画面に追加（PWA）。iPhoneは共有メニューから、Android等はボタンから */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -552,11 +565,11 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   let off=false;try{off=localStorage.getItem('pfcInstallOff')==='1'}catch(e){}
   if(standalone||off)return;
   const box=$('install'),msg=$('installMsg'),btn=$('installBtn');
-  $('installX').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('pfcInstallOff','1')}catch(e){}});
+  $('installX').addEventListener('click',()=>{box.hidden=true;track('install_hint_close');try{localStorage.setItem('pfcInstallOff','1')}catch(e){}});
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios){msg.innerHTML='📱 ホーム画面に追加すると、アプリのように使えます。Safari の共有ボタン（□↑）→「ホーム画面に追加」';box.hidden=false}
   let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;msg.textContent='📱 ホーム画面に追加すると、アプリのように使えます';btn.hidden=false;box.hidden=false});
-  btn.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;box.hidden=true});
+  btn.addEventListener('click',async()=>{if(!ev)return;ev.prompt();const ch=await ev.userChoice.catch(()=>null);track('install_prompt',{outcome:ch?ch.outcome:'unknown'});ev=null;box.hidden=true});
 })();
 fetch('data/products.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{DATA=d;setNotice();run()})
 .catch(()=>{$('notice').textContent='商品データを読み込めませんでした。時間をおいて再読み込みしてください。'});

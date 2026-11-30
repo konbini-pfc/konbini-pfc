@@ -6,6 +6,15 @@
 <title>プライバシーポリシー｜コンビニPFCマッチ</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
+<!-- アクセス解析（Google アナリティクス）。本番のアドレスでだけ読み込む -->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+if(location.hostname==='konbini-pfc.github.io'){
+  const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-85JMSKT15F';document.head.appendChild(s);
+  gtag('js',new Date());
+  gtag('config','G-85JMSKT15F',{});
+}
+</script>
 </head>
 <body>
 <header><a href="../">コンビニPFCマッチ</a><nav><a href="about.html">このアプリについて</a></nav></header>
@@ -22,6 +31,7 @@
 <h2>3. 外部サービスの利用</h2>
 <ul>
 <li><b>GitHub Pages</b>：本アプリの配信に GitHub, Inc. のサービスを利用しています。アクセス時に、IPアドレスなどの技術的な情報が同社に記録されることがあります。</li>
+<li><b>Google アナリティクス</b>：アクセス解析に利用しています（詳しくは5.をご覧ください）。</li>
 <li><b>Google Fonts</b>：文字の表示に Google LLC のフォント配信サービスを利用しています。フォントの読み込み時に、IPアドレスなどの技術的な情報が同社に送信されます。</li>
 </ul>
 
@@ -34,7 +44,12 @@
 </ul>
 
 <h2>5. アクセス解析について</h2>
-<p>現在、アクセス解析ツールは使用していません。今後導入する場合は、このページでお知らせします。</p>
+<p>本アプリでは、利用状況を把握してサービスを改善するために、Google LLC のアクセス解析ツール「Google アナリティクス」を使用しています。</p>
+<ul>
+<li>Google アナリティクスは Cookie などを使用して、アクセス数・閲覧した端末の種類・おおよその地域・どの機能（お店の切り替え、シェア、お気に入りなど）が使われたかといった情報を収集します。氏名・メールアドレスなど、個人を特定する情報は収集しません。</li>
+<li>収集された情報は Google のプライバシーポリシーに基づいて管理されます。詳しくは <a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Google のサービスを使用するサイトやアプリから収集した情報の Google による使用</a>をご覧ください。</li>
+<li>収集を望まない場合は、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener">Google アナリティクス オプトアウト アドオン</a>を利用するか、ブラウザの設定で Cookie を無効にしてください。</li>
+</ul>
 
 <h2>6. このポリシーの変更</h2>
 <p>本ポリシーは、必要に応じて予告なく変更することがあります。変更後の内容は、このページに掲載した時点から有効になります。</p>
@@ -42,7 +57,7 @@
 <h2>7. お問い合わせ</h2>
 <p>本ポリシーに関するお問い合わせは、<a href="about.html#contact">お問い合わせ窓口</a>からお願いします。</p>
 
-<p class="sub" style="margin-top:32px">制定日：2026年11月30日<br>運営：コンビニPFCマッチ（個人運営）</p>
+<p class="sub" style="margin-top:32px">制定日：2026年11月30日<br>改定日：2026年12月1日（アクセス解析について追記）<br>運営：コンビニPFCマッチ（個人運営）</p>
 </main>
 </body>
 </html>
