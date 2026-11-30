@@ -92,6 +92,7 @@ details[open]>summary::after{content:"－"}
 .pinbox{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .pinbox h2{margin-bottom:6px}
 .mainsel{display:grid;gap:8px}
+.mainsel input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:var(--r2);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink)}
 .remain{font-size:12px;color:var(--sub);margin:8px 0 0;line-height:1.7}.remain b{font-weight:700;margin-right:6px}
 
 /* 結果 */
@@ -176,6 +177,7 @@ td .lk{min-height:28px;padding:0 10px}
 </div>
 <div class="pinbox"><h2>メイン食材</h2>
 <div class="mainsel"><select id="mainCat" aria-label="メイン食材のジャンル"></select>
+<input type="search" id="mainQ" placeholder="商品名でしぼりこむ（例：うどん、パスタ）" aria-label="メイン食材を商品名でしぼりこむ" autocomplete="off">
 <select id="mainItem" aria-label="メイン食材"></select></div>
 <p class="remain" id="remain"></p></div>
 <details><summary>詳しい条件</summary><div class="dbody">
@@ -208,7 +210,7 @@ td .lk{min-height:28px;padding:0 10px}
 <script>
 {
 const STORES=[{id:'seven',name:'セブン',color:'#f26b21'},{id:'lawson',name:'ローソン',color:'#1f7fd1'},{id:'famima',name:'ファミマ',color:'#16a34a'}];
-const CATS={pro:'たまご・チーズ・日配',carb:'ごはん・パン・麺',side:'おかず・サラダ',snack:'ホットスナック',sweets:'スイーツ',drink:'ヨーグルト・飲料'};
+const CATS={carb:'ごはん・パン・麺',side:'おかず・サラダ',pro:'たまご・チーズ・日配',snack:'ホットスナック',sweets:'スイーツ',drink:'ヨーグルト・飲料'};
 const MACROS=[{k:'P',name:'たんぱく質',max:120,col:'var(--p)',raw:'var(--p)'},{k:'F',name:'脂質',max:60,col:'var(--f)',raw:'var(--f)'},{k:'C',name:'炭水化物',max:200,col:'var(--c)',raw:'var(--c)'}];
 const PRESETS=[['朝食',20,8,40],['昼食',30,12,60],['夕食',40,15,70],['間食',10,5,20],['トレーニング後',30,5,50]];
 const MODES=[['pfc','PFC重視'],['kcal','カロリー'],['cheap','安さも']];
@@ -217,7 +219,7 @@ const $=id=>document.getElementById(id);
 const kc=(p,f,c)=>Math.round(p*4+f*9+c*4);
 const f1=v=>(Math.round(v*10)/10).toString();
 let DATA=null;
-let st={store:'seven',P:40,F:10,C:80,maxN:3,mode:'pfc',budget:0,salt:0,noOver:true,noDup:false,ex:[],pin:{},area:'',mainCat:'pro'};
+let st={store:'seven',P:40,F:10,C:80,maxN:3,mode:'pfc',budget:0,salt:0,noOver:true,noDup:false,ex:[],pin:{},area:'',mainCat:'carb'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pfcm2')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pfcm2',JSON.stringify(st))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
@@ -377,17 +379,29 @@ function card(r,T,tk,rank){
 function renderPins(B,R,rk){
   // ジャンル → 商品 の2段の選択欄。「なし（おまかせ）」ならメイン無しで探す
   const L=items(),main=B.items[0];
-  if(main)st.mainCat=main.cat;
-  if(!CATS[st.mainCat])st.mainCat='pro';
-  $('mainCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}（${L.filter(x=>x.cat===k).length}品）</option>`).join('');
+  if(main&&st.mainCat!=='all')st.mainCat=main.cat;
+  if(st.mainCat!=='all'&&!CATS[st.mainCat])st.mainCat='carb';
+  $('mainCat').innerHTML=`<option value="all">すべてのジャンル（${L.length}品）</option>`+Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}（${L.filter(x=>x.cat===k).length}品）</option>`).join('');
   $('mainCat').value=st.mainCat;
-  const opts=L.filter(x=>x.cat===st.mainCat).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ja'));
-  $('mainItem').innerHTML='<option value="">なし（おまかせ）</option>'+opts.map(x=>`<option value="${esc(x.name)}">${esc(String(x.name).replace(/[\s　]+/g,' '))}　P${f1(x.p)} F${f1(x.f)} C${f1(x.c)}</option>`).join('');
-  $('mainItem').value=main?main.name:'';
+  renderMainItems(L,main);
   const over=[['P',B.p-st.P],['F',B.f-st.F],['C',B.c-st.C]].filter(([,v])=>v>0.05).map(([k,v])=>`${k}は${f1(v)}gオーバー`);
   $('remain').innerHTML=main?`メインを引いた残り <b style="color:var(--p)">P ${f1(R.P)}</b> <b style="color:var(--f)">F ${f1(R.F)}</b> <b style="color:var(--c)">C ${f1(R.C)}</b> <span>（約${rk}kcal）で2品目以降を選びます</span>${over.length?`<br><span class="d over" style="color:var(--p)">メインだけで${over.join('、')}しています</span>`:''}`:'メインを選ぶと、残りのPFCで2品目以降を探します。「なし」なら全部おまかせ。';
 }
-$('mainCat').addEventListener('change',e=>{st.mainCat=e.target.value;const m=pinned()[0];if(m&&m.cat!==st.mainCat)st.pin={...(st.pin||{}),[st.store]:[]};run()});
+/* 商品名のしぼりこみ：ひらがな・カタカナ・全角半角の違いは無視。スペース区切りは「かつ」 */
+const fold=t=>NK(t).toLowerCase().replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/\s+/g,'');
+function renderMainItems(L,main){
+  L=L||items();main=main===undefined?pinned()[0]:main;
+  const words=NK($('mainQ').value).trim().split(/\s+/).filter(Boolean).map(fold);
+  const opts=L.filter(x=>(st.mainCat==='all'||x.cat===st.mainCat)&&words.every(w=>fold(x.name).includes(w)))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'ja'));
+  const hits=opts.length;
+  if(main&&!opts.some(x=>x.name===main.name))opts.unshift(main); // 選んでいるメインは常に残す
+  const head=words.length?(hits?`なし（おまかせ）― ${hits}品ヒット`:'見つかりません（ジャンルを「すべて」に）'):'なし（おまかせ）';
+  $('mainItem').innerHTML=`<option value="">${esc(head)}</option>`+opts.map(x=>`<option value="${esc(x.name)}">${esc(String(x.name).replace(/[\s　]+/g,' '))}　P${f1(x.p)} F${f1(x.f)} C${f1(x.c)}</option>`).join('');
+  $('mainItem').value=main?main.name:'';
+}
+$('mainQ').addEventListener('input',()=>renderMainItems());
+$('mainCat').addEventListener('change',e=>{st.mainCat=e.target.value;const m=pinned()[0];if(m&&st.mainCat!=='all'&&m.cat!==st.mainCat)st.pin={...(st.pin||{}),[st.store]:[]};run()});
 $('mainItem').addEventListener('change',e=>setPins(e.target.value?[e.target.value]:[]));
 let last=null;
 function run(){
