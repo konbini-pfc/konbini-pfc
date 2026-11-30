@@ -100,3 +100,66 @@ def test_famima_item():
 def test_famima_links():
     assert P.famima_item_links(FAMIMA_CAT) == ["/goods/chilleddaily/2540139.html", "/goods/omusubi/0411622.html"]
     assert P.parse_famima_prices(FAMIMA_CAT) == {"半熟ゆでたまご 2個入": 211}
+
+
+# ---------- 販売地域 ----------
+LAWSON_LIST = """<ul>
+<li><a href="/recommend/original/detail/1527632_1996.html"><p class="ttl">いくら醤油漬</p>
+<p class="price"><span>322</span><span>円(税込)</span></p>
+<div class="smalltxt"><ul><li>※沖縄地域のローソン、ナチュラルローソンではお取り扱いしておりません。</li><li>※熱量表示は関東地域のものを掲載しております。</li></ul></div></a></li>
+<li><a href="/recommend/original/detail/1507092_1996.html"><p class="ttl">焼さけハラミ</p></a></li>
+<li><a href="/recommend/original/detail/1534457_1996.html"><p class="ttl">きのこごはん</p>
+<div class="smalltxt"><ul><li>※ナチュラルローソンではお取り扱いしておりません。</li></ul></div></a></li>
+</ul>"""
+
+
+def test_lawson_list_notes():
+    notes = P.lawson_list_notes(LAWSON_LIST)
+    assert notes["/recommend/original/detail/1527632_1996.html"][0].startswith("※沖縄地域のローソン")
+    assert notes["/recommend/original/detail/1507092_1996.html"] == []
+    assert P.lawson_region(notes["/recommend/original/detail/1527632_1996.html"]) == \
+        "北海道、東北、関東、甲信越、北陸、東海、近畿、中国、四国、九州"
+    # ナチュラルローソンだけの話は、普通のローソンでは売っているので全国扱い
+    assert P.lawson_region(notes["/recommend/original/detail/1534457_1996.html"]) is None
+
+
+def test_lawson_region():
+    R = P.lawson_region
+    assert R([]) is None
+    assert R(["※沖縄地域では商品仕様と価格が異なります。"]) is None
+    assert R(["※北海道・東北・関東地域のローソンのみのお取り扱いとなります。"]) == "北海道、東北、関東"
+    assert R(["※中部・近畿・中四国地域のローソンのみのお取り扱いとなります。"]) == "甲信越、北陸、東海、近畿、中国、四国"
+    assert R(["※関東・中部・近畿・九州地域・山口県のローソン、ナチュラルローソンのみのお取り扱いとなります。"]) == \
+        "関東、甲信越、北陸、東海、近畿、九州、山口"
+    # 「(一部)」や県だけの除外は、地域全体を外さない
+    assert R(["※北海道(一部)地域のローソンではお取り扱いしておりません。"]) is None
+    assert R(["※北海道(一部)・近畿・九州・沖縄地域のローソンではお取り扱いしておりません。"]) == \
+        "北海道、東北、関東、甲信越、北陸、東海、中国、四国"
+    assert R(["※東北・新潟地域のローソンではお取り扱いしておりません。"]) == \
+        "北海道、関東、甲信越、北陸、東海、近畿、中国、四国、九州、沖縄"
+
+
+FAMIMA_DETAIL_AREA = """<html><head><title>ごちむすび いくらと鮭｜商品情報｜ファミリーマート</title></head><body>
+<div class="ly-ttl-icn-area"><p class="ly-reg-tag ly-reg-tag-soon">予告</p><p class="ly-reg-tag ly-reg-tag-end">発売地域</p>
+<p class="ly-reg-tag ">北海道</p><p class="ly-reg-tag ">東北</p><p class="ly-reg-tag ">関東</p><p class="ly-reg-tag ">東海</p>
+<p class="ly-reg-tag ">北陸</p><p class="ly-reg-tag ">関西</p><p class="ly-reg-tag ">中国・四国</p><p class="ly-reg-tag ">九州</p>
+<p class="ly-reg-tag-none ">沖縄</p></div><h1>ごちむすび いくらと鮭</h1></body></html>"""
+
+FAMIMA_SAFETY_AREA = """<ul><li><p class="name">具だくさん！炙り焼鶏つくね</p><dl><dt class="areaT">対象地域</dt>
+<dd class="agn_goods_area"><ul><li class="ly-mod-tag ly-mod-tag-area-off">北海道</li><li class="ly-mod-tag ly-mod-tag-area-on"><em>関東</em></li>
+<li class="ly-mod-tag ly-mod-tag-area-off">沖縄</li></ul></dd></dl>
+<table><tr><th>熱量<br>(kcal)</th><th>たんぱく質<br>(g)</th><th>脂質<br>(g)</th><th>炭水化物<br>(g)</th><th>食塩相当量<br>(g)</th></tr>
+<tr><td>200</td><td>8.0</td><td>5.0</td><td>30.0</td><td>1.5</td></tr></table></li>
+<li><p class="name">塩おむすび</p><dl><dt class="areaT">対象地域</dt>
+<dd class="agn_goods_area"><ul><li class="ly-mod-tag ly-mod-tag-area-on"><em>北海道</em></li><li class="ly-mod-tag ly-mod-tag-area-on"><em>関東</em></li>
+<li class="ly-mod-tag ly-mod-tag-area-on"><em>沖縄</em></li></ul></dd></dl>
+<table><tr><th>熱量<br>(kcal)</th><th>たんぱく質<br>(g)</th><th>脂質<br>(g)</th><th>炭水化物<br>(g)</th><th>食塩相当量<br>(g)</th></tr>
+<tr><td>170</td><td>3.0</td><td>1.0</td><td>38.0</td><td>1.0</td></tr></table></li></ul>"""
+
+
+def test_famima_region():
+    assert P.parse_famima_region(FAMIMA_DETAIL_AREA) == "北海道、東北、関東、東海、北陸、関西、中国・四国、九州"
+    all_on = FAMIMA_DETAIL_AREA.replace("ly-reg-tag-none", "ly-reg-tag")
+    assert P.parse_famima_region(all_on) is None  # 全地域で発売 → 全国扱い
+    assert [(i["name"], i["region"]) for i in P.parse_famima_safety(FAMIMA_SAFETY_AREA)] == \
+        [("具だくさん！炙り焼鶏つくね", "関東"), ("塩おむすび", None)]
