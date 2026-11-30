@@ -80,9 +80,74 @@ def parse_seven_item(html: str) -> dict | None:
     return {"name": _title(html), **n, "price": parse_price(text), "region": parse_region(text)}
 
 
+# ---------- 販売地域（アプリの地域フィルタで使う単位） ----------
+# セブンの表記に合わせた全国の区分。region はこの単位を「、」でつないだ「売っている地域」の文字列
+AREA_UNITS = ["北海道", "東北", "関東", "甲信越", "北陸", "東海", "近畿", "中国", "四国", "九州", "沖縄"]
+
+# ローソンの注記に出てくる地域名 → AREA_UNITS（またはアプリが判定に使う県名）
+_LAWSON_AREA = {
+    "北海道": ["北海道"], "東北": ["東北"], "関東": ["関東"], "中部": ["甲信越", "北陸", "東海"],
+    "北陸": ["北陸"], "東海": ["東海"], "近畿": ["近畿"], "関西": ["近畿"], "中四国": ["中国", "四国"],
+    "中国": ["中国"], "四国": ["四国"], "九州": ["九州"], "沖縄": ["沖縄"],
+}
+# 地域の一部だけを指す名前（「取り扱いなし」のときは地域全体を外さない）
+_LAWSON_PART = {"札幌": ["北海道"], "青森": ["東北"], "新潟": ["新潟"], "静岡": ["静岡"], "山口": ["山口"]}
+
+
+def _lawson_tokens(s: str) -> list[tuple[list[str], bool]]:
+    """「北海道(一部)・中部・山口県」→ [(区分, 地域全体か), ...]"""
+    out = []
+    for tok in re.split(r"[・、]", s):
+        whole = not re.search(r"[（(]", tok)  # (一部)(新潟除く) などの但し書き付きは一部扱い
+        name = re.sub(r"[（(][^）)]*[）)]", "", tok).strip()
+        name = re.sub(r"(地域|県|府|都)$", "", name)
+        if name in _LAWSON_AREA:
+            out.append((_LAWSON_AREA[name], whole))
+        elif name in _LAWSON_PART:
+            out.append((_LAWSON_PART[name], False))
+    return out
+
+
+def lawson_region(notes: list[str]) -> str | None:
+    """一覧ページの注記から販売地域を作る。全国なら None。
+
+    ※沖縄地域のローソンではお取り扱いしておりません。      → 沖縄以外
+    ※北海道・東北・関東地域のローソンのみのお取り扱いとなります。 → その3地域
+    ナチュラルローソンだけの話・仕様や価格の違い・「(一部)」は売っている扱い（迷ったら表示する側に倒す）
+    """
+    only, excluded = None, set()
+    for note in notes:
+        m = re.search(r"※(.+?)のローソン(?:、ナチュラルローソン)?のみのお取り扱い", note)
+        if m:
+            only = (only or []) + [u for units, _ in _lawson_tokens(m.group(1)) for u in units]
+            continue
+        m = re.search(r"※(.+?)地域のローソン(?:、ナチュラルローソン)?ではお取り扱いしておりません", note)
+        if m:
+            excluded |= {u for units, whole in _lawson_tokens(m.group(1)) if whole for u in units}
+    if only:
+        areas = list(dict.fromkeys(only))
+    else:
+        areas = AREA_UNITS
+    areas = [a for a in areas if a not in excluded]
+    if not areas or areas == AREA_UNITS:
+        return None
+    return "、".join(areas)
+
+
 # ---------- ローソン ----------
 def lawson_item_links(html: str) -> list[str]:
     return sorted(set(re.findall(r'href="(/recommend/original/detail/[0-9_]+\.html)"', html)))
+
+
+def lawson_list_notes(html: str) -> dict[str, list[str]]:
+    """一覧ページの各商品（リンク）に付いている「※〜」の注記。販売地域は詳細ページに無くここにだけある。"""
+    soup = BeautifulSoup(html, "html.parser")
+    out: dict[str, list[str]] = {}
+    for a in soup.find_all("a", href=re.compile(r"^/recommend/original/detail/[0-9_]+\.html$")):
+        notes = [li.get_text(strip=True) for box in a.select(".smalltxt") for li in box.find_all("li")]
+        out.setdefault(a["href"], [])
+        out[a["href"]] += [n for n in notes if n not in out[a["href"]]]
+    return out
 
 
 def parse_lawson_item(html: str) -> dict | None:
@@ -125,7 +190,38 @@ def parse_famima_safety(html: str) -> list[dict]:
             i = k
         else:
             i += 1
+    # 「対象地域」の on/off タグ（テキストには出ないのでHTMLから）。商品と同じ順に並んでいる
+    areas = [famima_region_tags(dd.select('[class*="ly-mod-tag-area-"]'), "ly-mod-tag-area-on")
+             for dd in BeautifulSoup(html, "html.parser").select("dd.agn_goods_area")]
+    if len(areas) == len(items):
+        for it, reg in zip(items, areas):
+            it["region"] = reg
     return items
+
+
+def famima_region_tags(tags, on_class: str) -> str | None:
+    """発売地域のタグ一覧 → 売っている地域を「、」でつないだ文字列。全地域なら None。"""
+    names, on = [], []
+    for t in tags:
+        name = t.get_text(strip=True)
+        if not name:
+            continue
+        names.append(name)
+        if on_class in t.get("class", []):
+            on.append(name)
+    if not on or len(on) == len(names):
+        return None
+    return "、".join(on)
+
+
+def parse_famima_region(html: str) -> str | None:
+    """詳細ページ上部の「発売地域」（売っている地域は ly-reg-tag、売っていない地域は ly-reg-tag-none）。"""
+    box = BeautifulSoup(html, "html.parser").select_one(".ly-ttl-icn-area")
+    if not box:
+        return None
+    tags = [p for p in box.find_all("p")
+            if not set(p.get("class", [])) & {"ly-reg-tag-end", "ly-reg-tag-soon"}]
+    return famima_region_tags(tags, "ly-reg-tag")
 
 
 def famima_item_links(html: str) -> list[str]:
@@ -143,6 +239,8 @@ def parse_famima_item(html: str) -> dict | None:
     item = dict(rows[0])
     item["name"] = re.sub(r"\s+", " ", _title(html)).strip() or item["name"]
     item["price"] = parse_price(text)
+    if "ly-ttl-icn-area" in html:  # 上部の「発売地域」を優先（無ければ栄養表の「対象地域」）
+        item["region"] = parse_famima_region(html)
     return item
 
 

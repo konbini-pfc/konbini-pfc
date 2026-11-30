@@ -131,6 +131,7 @@ def collect_lawson(f: Fetcher, limit: int) -> list[dict]:
         if not top:
             continue
         links = P.lawson_item_links(top)
+        notes = P.lawson_list_notes(top)
         print(f"ローソン {slug}: {len(links)}件")
         for link in links:
             if len(out) >= limit:
@@ -141,6 +142,7 @@ def collect_lawson(f: Fetcher, limit: int) -> list[dict]:
             h = f.get(urljoin(LAWSON, link))
             item = P.parse_lawson_item(h) if h else None
             if item:
+                item["region"] = P.lawson_region(notes.get(link, []))  # 販売地域は一覧ページの注記にだけある
                 out.append({**item, "cat": cat, "url": urljoin(LAWSON, link)})
     return out
 
