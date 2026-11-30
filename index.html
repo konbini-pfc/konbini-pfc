@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>コンビニPFCマッチ</title>
+<meta name="description" content="残りのたんぱく質・脂質・炭水化物（PFC）を入れると、セブン‐イレブン・ローソン・ファミリーマートの商品から目標に近い組み合わせを探す無料アプリ。">
+<meta property="og:title" content="コンビニPFCマッチ">
+<meta property="og:description" content="残りのPFCから、コンビニ3社の近い組み合わせを探す無料アプリ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://konbini-pfc.github.io/">
+<meta property="og:image" content="https://konbini-pfc.github.io/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PFCマッチ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -132,6 +148,16 @@ details[open]>summary::after{content:"－"}
 .alts .badge{width:52px;height:52px}.alts .badge b{font-size:19px}.alts h3{font-size:15px}
 .empty{text-align:center;padding:28px 10px;color:var(--sub)}
 .ad-slot{display:none}
+.install{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;line-height:1.6;padding:10px 8px 10px 14px}
+[hidden]{display:none!important}.install span{flex:1}.install .x{border:0;background:transparent;color:var(--sub);font-size:18px;width:36px;height:36px;cursor:pointer;flex:none}
+.favbox{margin-bottom:12px;padding-top:4px;padding-bottom:4px}.favbox>summary{min-height:44px}
+#favs{display:grid;gap:0;padding-bottom:6px}
+.fav{border-top:1px solid var(--line);padding:10px 0}
+.fav b{display:block;font-weight:500;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.fav .v{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}
+.fav .v .gone{color:var(--p)}
+.fav .ia{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lk.on{background:var(--sel);color:var(--seli);border-color:var(--sel)}
 .foot{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 28px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
 .foot a{color:var(--sub);text-underline-offset:3px}
 .foot small{flex-basis:100%;color:var(--sub);font-size:11px}
@@ -199,6 +225,8 @@ td .lk{min-height:28px;padding:0 10px}
 </section>
 <section aria-live="polite">
 <div class="notice" id="notice">商品データを読み込んでいます…</div>
+<div class="card install" id="install" hidden><span id="installMsg"></span><button class="lk" type="button" id="installBtn" hidden>ホーム画面に追加</button><button class="x" type="button" id="installX" aria-label="閉じる">×</button></div>
+<details class="card favbox" id="favbox"><summary id="favTitle">★ お気に入り</summary><div id="favs"></div></details>
 <div id="best"></div>
 <div class="ad-slot" data-ad-slot="after-best"></div>
 <div class="alts" id="alts"></div>
@@ -229,8 +257,21 @@ const f1=v=>(Math.round(v*10)/10).toString();
 let DATA=null;
 let st={store:'seven',P:40,F:10,C:80,maxN:3,mode:'pfc',budget:0,salt:0,over:'t5',noDup:false,ex:[],pin:{},area:'',mainCat:'carb'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('pfcm2')||'{}'))}catch(e){}
+/* シェアされたリンク（?s=seven&p=40&f=10&c=80&n=3&m=商品名）を開いたら、その条件にそろえる */
+try{const q=new URLSearchParams(location.search);
+  if(q.has('p')||q.has('s')){
+    if(['seven','lawson','famima'].includes(q.get('s')))st.store=q.get('s');
+    for(const[k,K]of[['p','P'],['f','F'],['c','C']]){const v=+q.get(k);if(q.has(k)&&isFinite(v)&&v>=0&&v<=500)st[K]=Math.round(v*10)/10}
+    const n=+q.get('n');if([1,2,3,4].includes(n))st.maxN=n;
+    const m=(q.get('m')||'').slice(0,120);st.pin={...(st.pin||{}),[st.store]:m?[m]:[]};
+    history.replaceState(null,'',location.pathname)}
+}catch(e){}
 const save=()=>{try{localStorage.setItem('pfcm2',JSON.stringify(st))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
+/* お気に入り：組み合わせを商品名で保存（データ更新で番号が変わっても使えるように）。端末内だけに保存 */
+let FAV=[];try{FAV=JSON.parse(localStorage.getItem('pfcfav1')||'[]');if(!Array.isArray(FAV))FAV=[]}catch(e){FAV=[]}
+const saveFav=()=>{try{localStorage.setItem('pfcfav1',JSON.stringify(FAV))}catch(e){}};
+const favKey=(store,its)=>store+'|'+its.map(x=>x.name+'×'+x.n).sort().join('|');
 
 /* ---------- 入力UI ---------- */
 $('stores').innerHTML=STORES.map(s=>`<button type="button" data-s="${s.id}"><i style="background:${s.color}"></i>${s.name}</button>`).join('');
@@ -377,6 +418,8 @@ function itemRow(x){const u=safeUrl(x.url);
    <span class="pr">${x.price!=null?x.price*x.n+'円':'価格不明'}</span>
    <span class="v"><span>P ${f1(x.p*x.n)}</span><span>F ${f1(x.f*x.n)}</span><span>C ${f1(x.c*x.n)}</span><span>${Math.round(x.kcal*x.n)}kcal</span>${x.per&&!/^1(包装|食|パック|カップ|個|本)/.test(x.per)?`<span>※${esc(x.per)}の値</span>`:''}</span>
    <span class="ia">${u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">公式ページで見る ↗</a>`:''}${x.pin?`<button class="lk" type="button" data-unpin="${esc(x.name)}">メインを外す</button>`:`<button class="lk" type="button" data-addpin="${esc(x.name)}">これをメインに</button>`}</span></li>`}
+function favBtn(r,rank){const on=FAV.some(f=>favKey(f.store,f.items)===favKey(st.store,r.items));
+  return `<button class="lk${on?' on':''}" type="button" data-fav="${rank-1}" style="min-height:42px;padding:0 14px">${on?'★ お気に入り済み':'☆ お気に入りに保存'}</button>`}
 function card(r,T,tk,rank){
   const n=r.items.reduce((a,x)=>a+x.n,0);
   return `<article class="card basket"><div class="hd"><div><small>${rank===1?'いちばん近い組み合わせ':'候補 '+rank}・${n}品</small>
@@ -386,7 +429,7 @@ function card(r,T,tk,rank){
   <div class="meters">${meter(MACROS[0],r.p,T.P)}${meter(MACROS[1],r.f,T.F)}${meter(MACROS[2],r.c,T.C)}</div>
   <div class="sum"><div><small>カロリー</small><b>${Math.round(r.k)}</b><small>目標 ${tk}kcal</small></div>
   <div><small>合計</small><b>${r.yen}円</b><small>${r.unknownPrice?'一部不明':'税込'}</small></div></div>
-  ${rank===1?`<div class="acts"><button class="btn" type="button" id="copy">買い物メモをコピー</button></div>`:''}</article>`;
+  <div class="acts">${rank===1?`<button class="btn" type="button" id="copy">買い物メモをコピー</button>`:''}${favBtn(r,rank)}<button class="lk" type="button" data-share="${rank-1}" style="min-height:42px;padding:0 14px">シェア</button></div></article>`;
 }
 function renderPins(B,R,rk){
   // ジャンル → 商品 の2段の選択欄。「なし（おまかせ）」ならメイン無しで探す
@@ -418,14 +461,39 @@ $('mainItem').addEventListener('change',e=>setPins(e.target.value?[e.target.valu
 let last=null;
 function run(){
   save();if(!DATA)return;
-  const{T,tk,B,R,rk,res}=search();last=res[0]||null;
+  const{T,tk,B,R,rk,res}=search();last=res[0]||null;lastRes=res;
   renderPins(B,R,rk);
   if(!tk){$('best').innerHTML='<div class="card empty">スライダーで、あと摂りたい量を設定してください</div>';$('alts').innerHTML='';}
   else if(B.items.length&&rk<40){$('best').innerHTML=`<div class="card empty">メインだけで、目標にほぼ届いています（残り約${rk}kcal）。</div>`;$('alts').innerHTML='';}
   else if(!res.length){$('best').innerHTML='<div class="card empty">条件に合う組み合わせが見つかりませんでした。<br>「超過」の幅を広げるか、予算・ジャンルの条件をゆるめてみてください。</div>';$('alts').innerHTML='';}
   else{$('best').innerHTML=card(res[0],T,tk,1);$('alts').innerHTML=res.slice(1).map((r,i)=>card(r,T,tk,i+2)).join('')}
-  renderList();updatePeek();
+  renderList();updatePeek();renderFavs();
 }
+let lastRes=[];
+function renderFavs(){
+  const s=STORES.find(x=>x.id===st.store).name,mine=FAV.map((f,i)=>({...f,i})).filter(f=>f.store===st.store);
+  $('favTitle').textContent=`★ お気に入り（${s} ${mine.length}件）`;
+  if(!mine.length){$('favs').innerHTML='<p class="remain" style="margin:0 0 8px">組み合わせの「☆ お気に入りに保存」を押すと、ここに残ります。</p>';return}
+  const all=DATA?.stores?.[st.store]||[],T={P:st.P,F:st.F,C:st.C},tk=kc(T.P,T.F,T.C);
+  $('favs').innerHTML=mine.map(f=>{
+    let p=0,fa=0,c=0,k=0,yen=0,miss=0,unk=false;
+    for(const it of f.items){const x=all.find(y=>y.name===it.name);if(!x){miss++;continue}
+      p+=x.p*it.n;fa+=x.f*it.n;c+=x.c*it.n;k+=(+x.kcal||kc(x.p,x.f,x.c))*it.n;if(x.price==null)unk=true;else yen+=x.price*it.n}
+    const m=tk?Math.max(0,Math.round(100-pfcErr(p,fa,c,T)/tk*100)):0;
+    return `<div class="fav"><b>${f.items.map(x=>esc(x.name)+(x.n>1?' ×'+x.n:'')).join(' ＋ ')}</b>
+     <span class="v"><span>P ${f1(p)}</span><span>F ${f1(fa)}</span><span>C ${f1(c)}</span><span>${Math.round(k)}kcal</span><span>${yen}円${unk?'（一部不明）':''}</span>${tk?`<span>今の目標と${m}%一致</span>`:''}${miss?`<span class="gone">${miss}品が今のデータに見つかりません（販売終了の可能性）</span>`:''}</span>
+     <span class="ia"><button class="lk" type="button" data-favcopy="${f.i}">メモをコピー</button><button class="lk" type="button" data-favdel="${f.i}">削除</button></span></div>`}).join('');
+}
+/* シェア：同じ条件で開けるリンクつき。iPhone などは共有メニュー、使えないときはコピー */
+function shareUrl(){const q=new URLSearchParams({s:st.store,p:st.P,f:st.F,c:st.C,n:st.maxN});const m=pinNames()[0];if(m)q.set('m',m);
+  return location.origin+location.pathname+'?'+q.toString()}
+async function shareCombo(r){if(!r)return;
+  const s=STORES.find(x=>x.id===st.store).name;
+  const text=`${s}で P${f1(st.P)} F${f1(st.F)} C${f1(st.C)} に近い組み合わせ\n`+r.items.map(x=>`・${String(x.name).replace(/[\s　]+/g,' ')}${x.n>1?' ×'+x.n:''}`).join('\n')+`\n合計 P${f1(r.p)} F${f1(r.f)} C${f1(r.c)} / ${Math.round(r.k)}kcal / ${r.yen}円\n#コンビニPFCマッチ`;
+  const url=shareUrl();
+  if(navigator.share){try{await navigator.share({title:'コンビニPFCマッチ',text,url});return}catch(err){if(err&&err.name==='AbortError')return}}
+  copyText(text+'\n'+url)}
+async function copyText(txt){try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(err){toast('コピーできませんでした')}}
 /* 下からのぞく結果バー：入力中も結果が見える */
 let bestVisible=false;
 function updatePeek(){const el=$('peek'),r=last;
@@ -439,7 +507,15 @@ peekObs.observe($('best'));
 $('peek').addEventListener('click',()=>$('best').scrollIntoView({behavior:'smooth',block:'start'}));
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-addpin]');if(a){addPin(a.dataset.addpin);return}
-  const u=e.target.closest('[data-unpin]');if(u){const n=u.dataset.unpin,arr=pinNames(),i=arr.indexOf(n);if(i>=0){arr.splice(i,1);setPins([...arr])}}
+  const u=e.target.closest('[data-unpin]');if(u){const n=u.dataset.unpin,arr=pinNames(),i=arr.indexOf(n);if(i>=0){arr.splice(i,1);setPins([...arr])}return}
+  const fv=e.target.closest('[data-fav]');if(fv){const r=lastRes[+fv.dataset.fav];if(!r)return;
+    const its=r.items.map(x=>({name:x.name,n:x.n})),key=favKey(st.store,its),j=FAV.findIndex(f=>favKey(f.store,f.items)===key);
+    if(j>=0){FAV.splice(j,1);toast('お気に入りから外しました')}else{FAV.unshift({store:st.store,items:its,t:Date.now()});FAV=FAV.slice(0,30);toast('お気に入りに保存しました');$('favbox').open=true}
+    saveFav();run();return}
+  const sh=e.target.closest('[data-share]');if(sh){shareCombo(lastRes[+sh.dataset.share]);return}
+  const fd=e.target.closest('[data-favdel]');if(fd){FAV.splice(+fd.dataset.favdel,1);saveFav();run();toast('削除しました');return}
+  const fc=e.target.closest('[data-favcopy]');if(fc){const f=FAV[+fc.dataset.favcopy];if(!f)return;const s=STORES.find(x=>x.id===f.store).name;
+    copyText(`【${s}で買うもの】\n`+f.items.map(x=>`・${x.name}${x.n>1?' ×'+x.n:''}`).join('\n'))}
 });
 $('best').addEventListener('click',async e=>{if(e.target.id!=='copy'||!last)return;
   const s=STORES.find(x=>x.id===st.store).name;
@@ -459,6 +535,18 @@ function setNotice(){
 $('area').innerHTML=AREAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('area').value=st.area||'';
 $('area').addEventListener('change',e=>{st.area=e.target.value;run()});
 syncInputs();
+/* ホーム画面に追加（PWA）。iPhoneは共有メニューから、Android等はボタンから */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+(function(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  let off=false;try{off=localStorage.getItem('pfcInstallOff')==='1'}catch(e){}
+  if(standalone||off)return;
+  const box=$('install'),msg=$('installMsg'),btn=$('installBtn');
+  $('installX').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('pfcInstallOff','1')}catch(e){}});
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios){msg.innerHTML='📱 ホーム画面に追加すると、アプリのように使えます。Safari の共有ボタン（□↑）→「ホーム画面に追加」';box.hidden=false}
+  let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;msg.textContent='📱 ホーム画面に追加すると、アプリのように使えます';btn.hidden=false;box.hidden=false});
+  btn.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;box.hidden=true});
+})();
 fetch('data/products.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{DATA=d;setNotice();run()})
 .catch(()=>{$('notice').textContent='商品データを読み込めませんでした。時間をおいて再読み込みしてください。'});
 }
