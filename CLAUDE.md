@@ -49,7 +49,7 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 
 ## 公開
 - 動作確認用に claude.ai のアーティファクトとして公開している（https://claude.ai/artifact/W2ZyfvduNtH3dJFQYoegU8 、index.html と data/products.json の2ファイル）。外部画像・外部通信は読み込めない環境
-- **本番: GitHub Pages で公開中** https://shuuu1109.github.io/konbini-pfc/ （2026-11-30〜。main ブランチの / (root) から配信。リポジトリは公開済み）。週次の自動更新で main の data/products.json が変わると自動で反映される
+- **本番: GitHub Pages で公開中** https://konbini-pfc.github.io/ （2026-11-30〜。main ブランチの / (root) から配信。リポジトリは公開）。リポジトリは GitHub 組織 `konbini-pfc` の `konbini-pfc/konbini-pfc.github.io`（URLから個人名を外すため、shuuu1109/konbini-pfc から引っ越して改名。名前は konbini のままでオーナー了承）。旧URL shuuu1109.github.io/konbini-pfc/ は使えない。週次の自動更新で main の data/products.json が変わると自動で反映される
 - 公開前に、最初のコミットに残っていたオーナーの個人メールを履歴から消した（noreply に書き換えて強制プッシュ済み）。今後もコミットに個人メールを入れない
 
 ## 開発ルール
@@ -67,5 +67,4 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 ## 残りの課題
 1. セブンの「何当たりの値か」問題（プレミアム品の100g当たり疑い）の扱い
 2. よく使う組み合わせのお気に入り保存
-3. URLから「shuuu1109」を外す: GitHub の組織（例 konbini-pfc）を作り、リポジトリを引っ越して `<組織>.github.io` に改名する方針（オーナーが選択、手順は案内済み）
-4. （保留）広告・収益化。2026-11-30 オーナー判断で「とりあえず置いておく」。再開時は各社への利用許可の問い合わせから（文面の下書きは渡し済み）
+3. （保留）広告・収益化。2026-11-30 オーナー判断で「とりあえず置いておく」。再開時は各社への利用許可の問い合わせから（文面の下書きは渡し済み）
