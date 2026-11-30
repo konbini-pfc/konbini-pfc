@@ -94,8 +94,8 @@ def parse_lawson_item(html: str) -> dict | None:
         return None
     m = re.search(r"栄養成分\s*【([^】]+)】", text)
     per = m.group(1).strip() if m else None
-    if per in ("1包装当たり", "1食当たり"):
-        per = None  # 1つ買えばこの数値、という標準ケースは表示しない
+    if per and re.match(r"1(包装|食|パック|カップ|個|本)", per):
+        per = None  # 1つ買えばこの数値、という標準ケースは表示しない（100g当たり・1枚当たりなどだけ残す）
     return {"name": _title(html), **n, "price": price, "region": None, "per": per}
 
 

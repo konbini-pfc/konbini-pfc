@@ -340,7 +340,7 @@ function meter(m,val,tgt){const max=Math.max(tgt*1.4,val,1),d=val-tgt;
 function itemRow(x){const u=safeUrl(x.url);
   return `<li class="${x.pin?'pinned':''}"><span class="nm">${x.pin?'<span class="mini on">決定</span>':''}${esc(x.name)}${x.n>1?`<span class="x">×${x.n}</span>`:''}${x.p*4/(x.kcal||1)>=.35&&x.p>=10?'<span class="mini">高たんぱく</span>':''}</span>
    <span class="pr">${x.price!=null?x.price*x.n+'円':'価格不明'}</span>
-   <span class="v"><span>P ${f1(x.p*x.n)}</span><span>F ${f1(x.f*x.n)}</span><span>C ${f1(x.c*x.n)}</span><span>${Math.round(x.kcal*x.n)}kcal</span>${x.salt!=null?`<span>塩分 ${f1(x.salt*x.n)}g</span>`:''}${x.per?`<span>※${esc(x.per)}の値</span>`:''}</span>
+   <span class="v"><span>P ${f1(x.p*x.n)}</span><span>F ${f1(x.f*x.n)}</span><span>C ${f1(x.c*x.n)}</span><span>${Math.round(x.kcal*x.n)}kcal</span>${x.salt!=null?`<span>塩分 ${f1(x.salt*x.n)}g</span>`:''}${x.per&&!/^1(包装|食|パック|カップ|個|本)/.test(x.per)?`<span>※${esc(x.per)}の値</span>`:''}</span>
    <span class="ia">${u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">公式ページで見る ↗</a>`:''}${x.pin?`<button class="lk" type="button" data-unpin="${esc(x.name)}">決定を外す</button>`:`<button class="lk" type="button" data-addpin="${esc(x.name)}">これに決める</button>`}</span></li>`}
 function card(r,T,tk,rank){
   const n=r.items.reduce((a,x)=>a+x.n,0);
