@@ -391,7 +391,7 @@ function search(){
     take(by(x=>x.kcal),Math.round(cap*.15));
     L=[...pick].slice(0,cap);
   }
-  const lim=tk*1.5+80,maxCopies=st.noDup?1:2,K=7,top=[],pk=[];
+  const lim=tk*1.5+80,maxCopies=st.noDup?1:2,K=80,top=[],pk=[];
   function rec(start,p,f,c,k,yen,salt){
     if(pk.length){const sc=cost(p,f,c,k,yen,pk.length,T,tk);
       if(top.length<K||sc<top[top.length-1].sc){top.push({sc,ids:pk.slice(),p,f,c,k,yen,salt});top.sort((a,b)=>a.sc-b.sc);if(top.length>K)top.pop()}}
@@ -406,7 +406,18 @@ function search(){
   // メインの分を最初から足した状態で探す
   rec(0,B.p,B.f,B.c,B.k,B.yen,B.salt);
   const pinItems=group(B.items).map(x=>({...x,pin:true}));
-  return{T,tk,B,R,rk,res:top.map(r=>{const its=[...pinItems,...group(r.ids.map(i=>L[i]))];return{...r,items:its,unknownPrice:its.some(x=>x.price==null),unknownSalt:its.some(x=>x.salt==null),match:Math.max(0,Math.round(100-pfcErr(r.p,r.f,r.c,T)/tk*100))}})};
+  // 候補2〜4は「中身がちがう」組み合わせにする（同じ2品目に低カロリー品を足しただけの候補が並ばないように）
+  const sig=r=>{const xs=r.ids.map(i=>L[i]),big=xs.filter(x=>x.kcal>=40);
+    const pri=xs.reduce((a,x)=>!a||x.kcal>a.kcal?x:a,null);
+    return{pri:pri?pri.id:-1,set:[...new Set((big.length?big:xs).map(x=>x.id))].sort((a,b)=>a-b).join(',')}};
+  const SHOW=4,pick=[],seenPri=new Set(),seenSet=new Set();
+  const add=r=>{const g=sig(r);pick.push(r);seenPri.add(g.pri);seenSet.add(g.set)};
+  if(top.length)add(top[0]);
+  for(const r of top){if(pick.length>=SHOW)break;const g=sig(r);if(!seenPri.has(g.pri)&&!seenSet.has(g.set))add(r)}
+  for(const r of top){if(pick.length>=SHOW)break;if(!pick.includes(r)&&!seenSet.has(sig(r).set))add(r)}
+  for(const r of top){if(pick.length>=SHOW)break;if(!pick.includes(r))add(r)}
+  pick.sort((a,b)=>a.sc-b.sc);
+  return{T,tk,B,R,rk,res:pick.map(r=>{const its=[...pinItems,...group(r.ids.map(i=>L[i]))];return{...r,items:its,unknownPrice:its.some(x=>x.price==null),unknownSalt:its.some(x=>x.salt==null),match:Math.max(0,Math.round(100-pfcErr(r.p,r.f,r.c,T)/tk*100))}})};
 }
 function group(arr){const m=new Map();for(const x of arr){const g=m.get(x.id);g?g.n++:m.set(x.id,{...x,n:1})}return[...m.values()]}
 
