@@ -51,6 +51,7 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 - **塩分**: 表示も絞り込みもなし（オーナーの判断）。データは引き続き収集している
 - 入力状態は localStorage（キー `pfcm2`）に保存
 - 広告枠: `<div class="ad-slot" data-ad-slot="...">`（非表示）
+- **広告の置き方（オーナー決定 2026-11-30、AdSense審査通過後に実装）**: A＋Bの両方。A＝AdSense公式の「アンカー広告」（画面下固定）を使い、結果バー（`.peek`）はその上にずらす。B＝「いちばん近い組み合わせ」と「候補2」の間（`data-ad-slot="after-best"`）。結果バーの中に広告を入れるのは不可（ボタン付近の誤クリック・自前の固定枠はAdSense規約違反のおそれ）
 
 ## 公開
 - 動作確認用に claude.ai のアーティファクトとして公開している（https://claude.ai/artifact/W2ZyfvduNtH3dJFQYoegU8 、index.html と data/products.json の2ファイル）。外部画像・外部通信は読み込めない環境
