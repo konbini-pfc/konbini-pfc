@@ -48,7 +48,8 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 
 ## 公開
 - 動作確認用に claude.ai のアーティファクトとして公開している（https://claude.ai/artifact/W2ZyfvduNtH3dJFQYoegU8 、index.html と data/products.json の2ファイル）。外部画像・外部通信は読み込めない環境
-- 本番は GitHub Pages / Cloudflare Pages など静的ホスティングを想定（まだ未設定）
+- **本番: GitHub Pages で公開中** https://shuuu1109.github.io/konbini-pfc/ （2026-11-30〜。main ブランチの / (root) から配信。リポジトリは公開済み）。週次の自動更新で main の data/products.json が変わると自動で反映される
+- 公開前に、最初のコミットに残っていたオーナーの個人メールを履歴から消した（noreply に書き換えて強制プッシュ済み）。今後もコミットに個人メールを入れない
 
 ## 開発ルール
 - 変更後は `python -m pytest -q scraper/tests` と、index.html のスクリプトの構文チェック（`node --check`）を行う
@@ -59,5 +60,5 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 ## 残りの課題
 1. セブンの「何当たりの値か」問題（プレミアム品の100g当たり疑い）の扱い
 2. よく使う組み合わせのお気に入り保存
-3. 本番公開（GitHub Pages）、各社サイトの利用規約の確認
+3. 各社サイトの利用規約の確認（本番公開は済み）
 4. 収益化: 広告枠に AdSense → アフィリエイト → PWA → アプリ化
