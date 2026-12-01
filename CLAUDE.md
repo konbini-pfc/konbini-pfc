@@ -50,7 +50,7 @@ cat: `carb`（ごはん・パン・麺）/ `side`（おかず・サラダ）/ `s
 - **地域の絞り込み**（`inArea`）: 各社の `region`（売っている地域を「、」でつないだ文字列、全国なら null）で判定。region が無い商品は商品名の【関東】・〇〇限定で判定。情報なしは全国扱い
 - **塩分**: 表示も絞り込みもなし（オーナーの判断）。データは引き続き収集している
 - 入力状態は localStorage（キー `pfcm2`）に保存
-- **アクセス解析**: Google アナリティクス 4（測定ID `G-85JMSKT15F`、2026-12-01 導入）。index.html と pages/*.html の head。**本番のホスト名 konbini-pfc.github.io のときだけ**読み込む（ローカル確認では送らない）。`track(名前, 値)` でイベント送信: select_store / select_count / select_mode / select_over / select_area / select_main / favorite_add / favorite_remove / share / copy_memo / open_official / install_prompt / install_hint_close。config に display_mode（standalone=ホーム画面から）。個人を特定する情報は送らない。プライバシーポリシー5章に記載
+- **アクセス解析**: Google アナリティクス 4（測定ID `G-85JMSKT15F`、2026-12-01 導入）。index.html と pages/*.html の head。**本番のホスト名 konbini-pfc.github.io のときだけ**読み込む（ローカル確認では送らない）。`track(名前, 値)` でイベント送信: select_store / select_count / select_mode / select_over / select_area / select_main / favorite_add / favorite_remove / share / copy_memo / open_official / install_prompt / install_hint_close、2026-12-01 追加: adjust_pfc（P・F・Cを変えて1.5秒止まったら1回。method=slider/button/input と値）/ select_preset / calc_remaining / search_main（文字数とヒット数だけ。入力文字は送らない）/ view_results（結果カードが初めて画面に入った。via=scroll/result_bar）/ tap_result_bar / no_results（同じ条件では1回）/ open_section（折りたたみを開いた）。config に display_mode（standalone=ホーム画面から）。個人を特定する情報は送らない。プライバシーポリシー5章に記載
 - 広告枠: `<div class="ad-slot" data-ad-slot="...">`（非表示）
 - **広告の置き方（オーナー決定 2026-11-30、AdSense審査通過後に実装）**: A＋Bの両方。A＝AdSense公式の「アンカー広告」（画面下固定）を使い、結果バー（`.peek`）はその上にずらす。B＝「いちばん近い組み合わせ」と「候補2」の間（`data-ad-slot="after-best"`）。結果バーの中に広告を入れるのは不可（ボタン付近の誤クリック・自前の固定枠はAdSense規約違反のおそれ）
 
