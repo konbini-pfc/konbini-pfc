@@ -324,24 +324,26 @@ function drawDonut(){
   $('legend').innerHTML=MACROS.map((m,i)=>`<span><i style="background:${m.col}"></i>${m.k} ${t?Math.round(e[i]/t*100):0}%</span>`).join('');
 }
 let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(run,140)};
+/* P・F・Cを変えたら、手を止めて1.5秒後に1回だけ記録（スライダーを動かすたびには送らない） */
+let pfcT;const trackPfc=method=>{clearTimeout(pfcT);pfcT=setTimeout(()=>track('adjust_pfc',{method,p:st.P,f:st.F,c:st.C,kcal:kc(st.P,st.F,st.C)}),1500)};
 function setMacro(k,v){st[k]=Math.max(0,Math.round((+v||0)*10)/10);syncInputs();later()}
 for(const m of MACROS){
-  $('r'+m.k).addEventListener('input',e=>setMacro(m.k,e.target.value));
-  $('n'+m.k).addEventListener('input',e=>{st[m.k]=Math.max(0,+e.target.value||0);const r=$('r'+m.k);r.value=Math.min(st[m.k],m.max);r.style.setProperty('--v',Math.min(100,st[m.k]/m.max*100)+'%');drawDonut();later()});
+  $('r'+m.k).addEventListener('input',e=>{setMacro(m.k,e.target.value);trackPfc('slider')});
+  $('n'+m.k).addEventListener('input',e=>{st[m.k]=Math.max(0,+e.target.value||0);const r=$('r'+m.k);r.value=Math.min(st[m.k],m.max);r.style.setProperty('--v',Math.min(100,st[m.k]/m.max*100)+'%');drawDonut();later();trackPfc('input')});
 }
 let hold;const stopHold=()=>clearInterval(hold);
-$('sliders').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pm]');if(!b)return;e.preventDefault();const k=b.dataset.pm,d=+b.dataset.d;setMacro(k,st[k]+d);let n=0;clearInterval(hold);hold=setInterval(()=>{n++;if(n>3)setMacro(k,st[k]+d*(n>15?5:1))},110)});
+$('sliders').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pm]');if(!b)return;e.preventDefault();const k=b.dataset.pm,d=+b.dataset.d;setMacro(k,st[k]+d);trackPfc('button');let n=0;clearInterval(hold);hold=setInterval(()=>{n++;if(n>3)setMacro(k,st[k]+d*(n>15?5:1))},110)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('sliders').addEventListener(ev,stopHold));
 $('sliders').addEventListener('keydown',e=>{const b=e.target.closest('[data-pm]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setMacro(b.dataset.pm,st[b.dataset.pm]+(+b.dataset.d))}});
 $('stores').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st.store=b.dataset.s;syncInputs();run();track('select_store',{store:st.store})}});
-$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[+b.dataset.p];[st.P,st.F,st.C]=p.slice(1);syncInputs();run()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[+b.dataset.p];[st.P,st.F,st.C]=p.slice(1);track('select_preset',{preset:p[0]});syncInputs();run()});
 $('maxN').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){st.maxN=+b.dataset.n;syncInputs();run();track('select_count',{count:st.maxN})}});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){st.mode=b.dataset.m;syncInputs();run();track('select_mode',{mode:st.mode})}});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;st.ex=st.ex.includes(c)?st.ex.filter(x=>x!==c):[...st.ex,c];syncInputs();run()});
 $('budget').addEventListener('change',e=>{st.budget=+e.target.value;run()});
 $('over').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){st.over=b.dataset.o;syncInputs();run();track('select_over',{over:st.over})}});
 $('noDup').addEventListener('change',e=>{st.noDup=e.target.checked;run()});
-$('calcRem').addEventListener('click',()=>{for(const m of MACROS)st[m.k]=Math.max(0,Math.round((+$('g'+m.k).value||0)-(+$('e'+m.k).value||0)));syncInputs();run();$('best').scrollIntoView({behavior:'smooth',block:'start'})});
+$('calcRem').addEventListener('click',()=>{track('calc_remaining');for(const m of MACROS)st[m.k]=Math.max(0,Math.round((+$('g'+m.k).value||0)-(+$('e'+m.k).value||0)));syncInputs();run();$('best').scrollIntoView({behavior:'smooth',block:'start'})});
 $('q').addEventListener('input',renderList);
 
 /* ---------- 検索 ---------- */
@@ -485,7 +487,7 @@ function renderMainItems(L,main){
   $('mainItem').innerHTML=`<option value="">${esc(head)}</option>`+opts.map(x=>`<option value="${esc(x.name)}">${esc(String(x.name).replace(/[\s　]+/g,' '))}　P${f1(x.p)} F${f1(x.f)} C${f1(x.c)}</option>`).join('');
   $('mainItem').value=main?main.name:'';
 }
-$('mainQ').addEventListener('input',()=>renderMainItems());
+let qT;$('mainQ').addEventListener('input',()=>{renderMainItems();clearTimeout(qT);qT=setTimeout(()=>{const v=$('mainQ').value.trim();if(v)track('search_main',{length:v.length,hits:Math.max(0,$('mainItem').options.length-1)})},1500)});
 $('mainCat').addEventListener('change',e=>{st.mainCat=e.target.value;const m=pinned()[0];if(m&&st.mainCat!=='all'&&m.cat!==st.mainCat)st.pin={...(st.pin||{}),[st.store]:[]};run()});
 $('mainItem').addEventListener('change',e=>{setPins(e.target.value?[e.target.value]:[]);track('select_main',{store:st.store,item_name:e.target.value||'(なし)',category:st.mainCat})});
 let last=null;
@@ -495,7 +497,7 @@ function run(){
   renderPins(B,R,rk);
   if(!tk){$('best').innerHTML='<div class="card empty">スライダーで、あと摂りたい量を設定してください</div>';$('alts').innerHTML='';}
   else if(B.items.length&&rk<40){$('best').innerHTML=`<div class="card empty">メインだけで、目標にほぼ届いています（残り約${rk}kcal）。</div>`;$('alts').innerHTML='';}
-  else if(!res.length){$('best').innerHTML='<div class="card empty">条件に合う組み合わせが見つかりませんでした。<br>「超過」の幅を広げるか、予算・ジャンルの条件をゆるめてみてください。</div>';$('alts').innerHTML='';}
+  else if(!res.length){noResult();$('best').innerHTML='<div class="card empty">条件に合う組み合わせが見つかりませんでした。<br>「超過」の幅を広げるか、予算・ジャンルの条件をゆるめてみてください。</div>';$('alts').innerHTML='';}
   else{$('best').innerHTML=card(res[0],T,tk,1);$('alts').innerHTML=res.slice(1).map((r,i)=>card(r,T,tk,i+2)).join('')}
   renderList();updatePeek();renderFavs();
 }
@@ -533,9 +535,18 @@ function updatePeek(){const el=$('peek'),r=last;
   el.innerHTML=`<b>${r.match}<small>%一致</small></b><span>${r.items.map(x=>esc(x.name)).join(' ＋ ')}</span><em>${n}品・${r.yen}円 ↓</em>`;
   el.classList.toggle('hide',bestVisible);
 }
-const peekObs=new IntersectionObserver(es=>{for(const e of es)bestVisible=e.isIntersecting;updatePeek()},{threshold:.25});
+/* 結果まで見たか：組み合わせのカードが画面に入ったら1回だけ記録 */
+let viewed=false,peekTapped=false;
+const peekObs=new IntersectionObserver(es=>{for(const e of es){bestVisible=e.isIntersecting;
+  if(bestVisible&&!viewed&&$('best').querySelector('.basket')){viewed=true;track('view_results',{via:peekTapped?'result_bar':'scroll',store:st.store})}}
+  updatePeek()},{threshold:.25});
+/* 条件に合う組み合わせが無かったとき（同じ条件では1回だけ） */
+const noResSeen=new Set();function noResult(){const k=[st.store,st.over,st.maxN,st.budget,st.ex.join('.')].join('|');if(noResSeen.has(k))return;noResSeen.add(k);
+  track('no_results',{store:st.store,over:st.over,count:st.maxN,budget:st.budget,has_main:pinNames().length>0})}
+/* 折りたたみを開いたか */
+document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)track('open_section',{section:d.id||d.querySelector('summary').textContent.replace(/[（(].*$/,'').trim().slice(0,20)})}));
 peekObs.observe($('best'));
-$('peek').addEventListener('click',()=>$('best').scrollIntoView({behavior:'smooth',block:'start'}));
+$('peek').addEventListener('click',()=>{peekTapped=true;track('tap_result_bar');$('best').scrollIntoView({behavior:'smooth',block:'start'})});
 document.addEventListener('click',e=>{
   const off=e.target.closest('a.lk[target=_blank]');if(off)track('open_official',{store:st.store});
   const a=e.target.closest('[data-addpin]');if(a){addPin(a.dataset.addpin);track('select_main',{store:st.store,item_name:a.dataset.addpin,from:'button'});return}
